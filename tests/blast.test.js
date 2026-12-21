@@ -18,7 +18,7 @@ test('duplicates merge, keep every reason and gain a little weight', () => {
 
 test('every entry carries a reason with its path', () => {
   const [e] = rankBlast([person('u1', 'blocks', 2, ['A-1', 'blocks', 'A-2'])]);
-  assert.equal(e.reasons[0], 'blocks: A-1 -> blocks -> A-2');
+  assert.equal(e.reasons[0], 'Blocks: A-1 > blocks > A-2');
 });
 
 test('per-type limits are enforced', () => {

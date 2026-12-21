@@ -8,6 +8,8 @@ import { keywords, relevantExcerpt, extractJsonArray, confluencePageIdFromUrl, h
 import { verifyFindings } from '../core/validate.js';
 
 export const PROMPT_VERSION = 'v1';
+// Bump when the shape or logic of a result changes, so cached results from older deploys are ignored.
+export const RESULT_VERSION = '5';
 const MAX_PAGES = 4;
 const MAX_LLM_PAGES = 3;
 const MAX_USERS_FOR_TEAMS = 8;
@@ -30,12 +32,17 @@ const SEVERITY_FIX = {
   low: 'Optional clean-up.',
 };
 
+const REL_WORDS = { blocks: 'blocks', blockedBy: 'is blocked by', parent: 'has parent', child: 'has child', related: 'is linked to' };
+const rel = (r) => REL_WORDS[r] ?? 'is linked to';
 const isDone = (statusCategory) => statusCategory === 'done';
 const person = (p) => (p?.accountId ? { accountId: p.accountId, name: p.name ?? p.displayName ?? p.accountId } : null);
 
 async function graphNodes(twg, incomplete, label, q, variables, maxPages = 2) {
   const r = await twg.readAll(label, q.text, variables, q.field, maxPages);
-  if (r.incomplete) incomplete.push(`teamwork-graph:${label}`);
+  if (r.incomplete) {
+    incomplete.push(`teamwork-graph:${label}`);
+    console.log('RIPPLE_TWG_ERROR', label, JSON.stringify(r.errors ?? []).slice(0, 600));
+  }
   return r.nodes;
 }
 
@@ -45,7 +52,7 @@ export async function analyzeIssue(issueKey, deps) {
   const incomplete = [];
   const notes = [];
 
-  const cacheKey = `result:${cloudId}:${issueKey}`;
+  const cacheKey = `result:${RESULT_VERSION}:${cloudId}:${issueKey}`;
   if (!deps.skipCache) {
     const hit = await cache.get(cacheKey).catch(() => null);
     if (hit && now - hit.generatedAt < CACHE_TTL_MS && hit.viewer === deps.accountId) return { ...hit, cached: true };
@@ -144,8 +151,8 @@ export async function analyzeIssue(issueKey, deps) {
   addPerson(issue.reporter, 'reporter', [issueKey, 'reported by', issue.reporter?.name]);
   for (const c of await jira.getCommentAuthors(issueKey)) addPerson(c, 'commenter', [issueKey, 'comment by', c.name]);
   for (const l of linkedItems) {
-    cand.push({ type: 'item', id: l.key, name: `${l.key} ${l.summary ?? ''}`.trim(), relation: l.relation === 'child' || l.relation === 'parent' ? l.relation : l.relation ?? 'related', path: [issueKey, l.relation ?? 'linked', l.key], hops: 1, owned: Boolean(l.assignee) });
-    addPerson(l.assignee, 'assignee', [issueKey, l.relation ?? 'linked', l.key, 'assigned to', l.assignee?.name], 2);
+    cand.push({ type: 'item', id: l.key, name: `${l.key} ${l.summary ?? ''}`.trim(), relation: l.relation === 'child' || l.relation === 'parent' ? l.relation : l.relation ?? 'related', path: [issueKey, rel(l.relation), l.key], hops: 1, owned: Boolean(l.assignee) });
+    addPerson(l.assignee, 'assignee', [issueKey, rel(l.relation), l.key, 'assigned to', l.assignee?.name], 2);
   }
   for (const pg of pages) {
     const o = pageOwners.get(pg.id) ?? { owners: [], contributors: [] };
