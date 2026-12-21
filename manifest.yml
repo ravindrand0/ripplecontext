@@ -1,0 +1,44 @@
+modules:
+  jira:issuePanel:
+    - key: ripplecontext-issue-panel
+      resource: main-ui-kit
+      resolver:
+        function: panel-resolver
+      render: native
+      title: RippleContext
+      icon: resource:icons;icon.svg
+  llm:
+    - key: ripplecontext-llm
+      model:
+        - claude
+  function:
+    - key: panel-resolver
+      handler: jira-issue-panel.handler
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit/jira-issue-panel.jsx
+  - key: icons
+    path: icons
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - read:graph:issue:jira
+    - read:graph:project:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:page:confluence
+    - read:page:confluence
+    - search:confluence
+    - storage:app
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  id: ari:cloud:ecosystem::app/ae7b431a-9caf-4abb-b166-f6803ba65819
