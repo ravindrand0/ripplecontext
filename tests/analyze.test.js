@@ -158,3 +158,24 @@ test('a ticket with no acceptance criteria and no page loses completeness points
   assert.equal(r.components.completeness.score, 0);
   assert.notEqual(r.status, 'Agent-Ready');
 });
+
+test('an unsupported graph query is noted but does not make the result incomplete', async () => {
+  const { deps } = makeDeps({
+    llm: { pickModel: async () => 'm', compare: async () => '[]' },
+    twg: { readAll: async (label) => (label === 'hierarchy' ? { nodes: [], incomplete: false, unsupported: true, errors: [] } : { nodes: [], incomplete: false, errors: [] }) },
+  });
+  const r = await analyzeIssue('MOB-1', deps);
+  assert.equal(r.final, true);
+  assert.ok(r.notes.some((n) => /does not support the "hierarchy" query/.test(n)));
+});
+
+test('graph hierarchy items not present in Jira links are added as related, with provenance', async () => {
+  const { deps } = makeDeps({
+    llm: { pickModel: async () => 'm', compare: async () => '[]' },
+    twg: { readAll: async (label) => (label === 'hierarchy' ? { nodes: [{ key: 'MOB-77', summary: 'Graph only', status: { statusCategory: { key: 'new' } }, assignee: null }], incomplete: false, errors: [] } : { nodes: [], incomplete: false, errors: [] }) },
+  });
+  const r = await analyzeIssue('MOB-1', deps);
+  const item = r.pack.linkedItems.find((i) => i.key === 'MOB-77');
+  assert.equal(item.source, 'teamwork-graph');
+  assert.equal(item.relation, 'related');
+});

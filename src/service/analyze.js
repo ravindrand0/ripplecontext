@@ -9,10 +9,10 @@ import { verifyFindings } from '../core/validate.js';
 
 export const PROMPT_VERSION = 'v1';
 // Bump when the shape or logic of a result changes, so cached results from older deploys are ignored.
-export const RESULT_VERSION = '5';
+export const RESULT_VERSION = '6';
 const MAX_PAGES = 4;
 const MAX_LLM_PAGES = 3;
-const MAX_USERS_FOR_TEAMS = 8;
+const MAX_USERS_FOR_TEAMS = 5;
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const AC_RE = /acceptance criteria|\bAC\s*[:\d]|\bgiven\b[\s\S]{0,300}\bwhen\b[\s\S]{0,300}\bthen\b|definition of done/i;
 
@@ -37,8 +37,13 @@ const rel = (r) => REL_WORDS[r] ?? 'is linked to';
 const isDone = (statusCategory) => statusCategory === 'done';
 const person = (p) => (p?.accountId ? { accountId: p.accountId, name: p.name ?? p.displayName ?? p.accountId } : null);
 
-async function graphNodes(twg, incomplete, label, q, variables, maxPages = 2) {
+async function graphNodes(twg, incomplete, notes, label, q, variables, maxPages = 2) {
   const r = await twg.readAll(label, q.text, variables, q.field, maxPages);
+  if (r.unsupported) {
+    notes.push(`The Teamwork Graph does not support the "${label}" query on this site, so Jira data was used instead.`);
+    console.log('RIPPLE_TWG_UNSUPPORTED', label);
+    return [];
+  }
   if (r.incomplete) {
     incomplete.push(`teamwork-graph:${label}`);
     console.log('RIPPLE_TWG_ERROR', label, JSON.stringify(r.errors ?? []).slice(0, 600));
@@ -67,17 +72,12 @@ export async function analyzeIssue(issueKey, deps) {
   // ---- linked work items: Jira links plus Teamwork Graph hierarchy -------------------------------
   const linked = new Map();
   for (const l of issue.links) linked.set(l.key, { ...l, source: 'jira-link' });
-  const kinds = [['blocks', ['BLOCKS']], ['blockedBy', ['BLOCKED_BY']], ['parent', ['PARENT']], ['child', ['CHILD']], ['related', ['LINKED']]];
-  const hierarchy = await Promise.all(
-    kinds.map(([relation, k]) => graphNodes(twg, incomplete, `hier${relation}`, Q.hierarchy, { id: issueAri, kinds: k }, 1).then((nodes) => ({ relation, nodes }))),
-  );
-  for (const { relation, nodes } of hierarchy) {
-    for (const n of nodes) {
-      if (!n?.key || n.key === issueKey) continue;
-      const existing = linked.get(n.key);
-      if (existing) { existing.graph = true; continue; }
-      linked.set(n.key, { key: n.key, summary: n.summary, relation, statusCategory: n.status?.statusCategory?.key, assignee: person(n.assignee), source: 'teamwork-graph', graph: true });
-    }
+  const hierarchy = await graphNodes(twg, incomplete, notes, 'hierarchy', Q.hierarchy, { id: issueAri }, 1);
+  for (const n of hierarchy) {
+    if (!n?.key || n.key === issueKey) continue;
+    const existing = linked.get(n.key);
+    if (existing) { existing.graph = true; continue; }
+    linked.set(n.key, { key: n.key, summary: n.summary, relation: 'related', statusCategory: n.status?.statusCategory?.key, assignee: person(n.assignee), source: 'teamwork-graph', graph: true });
   }
   const linkedKeys = [...linked.keys()].slice(0, 25);
   const details = linkedKeys.length ? await jira.getIssuesByKeys(linkedKeys) : new Map();
@@ -102,8 +102,8 @@ export async function analyzeIssue(issueKey, deps) {
   const pageOwners = new Map();
   await Promise.all(pages.map(async (pg) => {
     const [owners, contributors] = await Promise.all([
-      graphNodes(twg, incomplete, 'pageOwners', Q.pageOwners, { id: ARI.page(cloudId, pg.id) }, 1),
-      graphNodes(twg, incomplete, 'pageContributors', Q.pageContributors, { id: ARI.page(cloudId, pg.id) }, 1),
+      graphNodes(twg, incomplete, notes, 'pageOwners', Q.pageOwners, { id: ARI.page(cloudId, pg.id) }, 1),
+      graphNodes(twg, incomplete, notes, 'pageContributors', Q.pageContributors, { id: ARI.page(cloudId, pg.id) }, 1),
     ]);
     pageOwners.set(pg.id, { owners: owners.map(person).filter(Boolean), contributors: contributors.map(person).filter(Boolean) });
   }));
@@ -162,10 +162,10 @@ export async function analyzeIssue(issueKey, deps) {
   }
   const people = [...new Map(cand.filter((c) => c.type === 'person').map((c) => [c.id, c])).values()].slice(0, MAX_USERS_FOR_TEAMS);
   await Promise.all(people.map(async (p) => {
-    const teams = await graphNodes(twg, incomplete, 'userTeams', Q.userTeams, { userId: ARI.user(p.id) }, 1);
+    const teams = await graphNodes(twg, incomplete, notes, 'userTeams', Q.userTeams, { userId: ARI.user(p.id) }, 1);
     for (const t of teams.slice(0, 3)) cand.push({ type: 'team', id: t.id, name: t.displayName, relation: 'teamAssigned', path: [p.name, 'is in team', t.displayName], hops: 2, owned: true });
   }));
-  const spaceTeams = await graphNodes(twg, incomplete, 'teamsBySpace', Q.teamsBySpace, { spaceAri: ARI.project(cloudId, issue.projectId) }, 1);
+  const spaceTeams = await graphNodes(twg, incomplete, notes, 'teamsBySpace', Q.teamsBySpace, { spaceAri: ARI.project(cloudId, issue.projectId) }, 1);
   for (const t of spaceTeams) cand.push({ type: 'team', id: t.id, name: t.displayName, relation: 'teamAssigned', path: [`${issue.projectKey} project`, 'linked to team', t.displayName], hops: 1, owned: true });
   const blast = rankBlast(cand);
 
