@@ -1,16 +1,10 @@
-import ResolverImport from '@forge/resolver';
 import * as forgeApi from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { chat, list } from '@forge/llm';
 import { createTwgClient } from '../core/twg.js';
 
-// Interop guard: depending on the bundler's module handling, a CommonJS default import can arrive
-// wrapped in a namespace object. Unwrap it so `new Resolver()` and `api.asUser()` always work.
-const Resolver = ResolverImport.default ?? ResolverImport;
 const api = forgeApi.default ?? forgeApi;
 const route = forgeApi.route ?? api.route;
-
-const resolver = new Resolver();
 
 // ---- helpers -------------------------------------------------------------
 
@@ -37,7 +31,7 @@ async function step(results, name, fn) {
 
 // ---- Phase 0 spike: one probe per platform assumption --------------------
 
-resolver.define('probe', async ({ context, payload }) => {
+export async function probe({ context, payload }) {
   const cloudId = context.cloudId;
   const issue = context.extension?.issue ?? {};
   const requested = typeof payload?.issueKey === 'string' ? payload.issueKey.trim().toUpperCase() : undefined;
@@ -67,7 +61,7 @@ resolver.define('probe', async ({ context, payload }) => {
   await step(results, 'twg-hierarchy', async () => {
     const q = `query OP($id: ID!, $first: Int, $after: String) {
       jiraWorkItemHierarchy(id: $id, first: $first, after: $after) {
-        edges { node { __typename ... on JiraWorkItem { id title } } }
+        edges { node { __typename ... on JiraWorkItem { id key summary } } }
         pageInfo { hasNextPage endCursor }
       }
     }`;
@@ -144,6 +138,4 @@ resolver.define('probe', async ({ context, payload }) => {
 
   console.log('RIPPLE_PROBE_RESULT', JSON.stringify(results));
   return { issueKey, results: results.map((r) => ({ name: r.name, ok: r.ok, ms: r.ms, out: r.out && short(r.out, 400), error: r.error })) };
-});
-
-export const handler = resolver.getDefinitions();
+}

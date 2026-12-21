@@ -1,41 +1,24 @@
 import React, { useState } from 'react';
-import ForgeReconciler, { Text, Strong, Lozenge, Stack, Inline, Spinner, Textfield, Button } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import ForgeReconciler, { Text, Stack, Inline, Textfield, Button, Heading, Strong } from '@forge/react';
+import { Report } from './Report';
+
+const KEY_RE = /^[A-Za-z][A-Za-z0-9_]+-\d+$/;
 
 const App = () => {
-  const [issueKey, setIssueKey] = useState('MOBL-27');
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  const run = () => {
-    setLoading(true);
-    setError(null);
-    setData(null);
-    invoke('probe', { issueKey })
-      .then(setData)
-      .catch((e) => setError(String(e?.message ?? e)))
-      .finally(() => setLoading(false));
-  };
+  const [input, setInput] = useState('');
+  const [issueKey, setIssueKey] = useState(null);
+  const valid = KEY_RE.test(input.trim());
 
   return (
-    <Stack space="space.150">
-      <Text><Strong>RippleContext: Phase 0 platform probe</Strong></Text>
+    <Stack space="space.200">
+      <Heading size="large">RippleContext</Heading>
+      <Text>Check whether a ticket is ready for an AI agent, and who it affects. Enter an issue key.</Text>
       <Inline space="space.100" alignBlock="end">
-        <Textfield value={issueKey} onChange={(e) => setIssueKey(e.target.value)} />
-        <Button appearance="primary" onClick={run}>Run probe</Button>
+        <Textfield placeholder="PROJ-123" value={input} onChange={(e) => setInput(e.target.value)} />
+        <Button appearance="primary" isDisabled={!valid} onClick={() => setIssueKey(input.trim().toUpperCase())}>Analyse</Button>
       </Inline>
-      {loading && <Inline space="space.100"><Spinner size="small" /><Text>Running probes...</Text></Inline>}
-      {error && <Text>Probe failed: {error}</Text>}
-      {data && data.results.map((r) => (
-        <Stack key={r.name} space="space.025">
-          <Inline space="space.100">
-            <Lozenge appearance={r.ok ? 'success' : 'removed'}>{r.ok ? 'OK' : 'FAIL'}</Lozenge>
-            <Text><Strong>{r.name}</Strong> ({r.ms} ms)</Text>
-          </Inline>
-          <Text>{r.ok ? r.out : r.error}</Text>
-        </Stack>
-      ))}
+      {input && !valid && <Text>Use the format <Strong>PROJ-123</Strong>.</Text>}
+      {issueKey && <Report key={issueKey} issueKey={issueKey} />}
     </Stack>
   );
 };
