@@ -27,6 +27,7 @@ modules:
         - check-readiness
         - get-blast-radius
         - get-context-pack
+        - report-progress
   rovo:mcp:
     - key: ripplecontext-mcp
       name: RippleContext
@@ -34,6 +35,7 @@ modules:
         - check-readiness
         - get-blast-radius
         - get-context-pack
+        - report-progress
   action:
     - key: check-readiness
       name: Check ticket readiness
@@ -68,6 +70,27 @@ modules:
           type: string
           required: true
           description: The Jira issue key, for example PROJ-123.
+    - key: report-progress
+      name: Report progress
+      function: report-progress-fn
+      actionVerb: UPDATE
+      description: Posts a progress comment on a Jira work item as the current user. Use only after the user approved the exact text. Set confirm to true only then.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+        summary:
+          title: Progress summary
+          type: string
+          required: true
+          description: The progress update text the user approved, 5 to 2000 characters.
+        confirm:
+          title: Confirmed by user
+          type: boolean
+          required: true
+          description: Must be true, and only after the user approved posting this exact text.
   llm:
     - key: ripplecontext-llm
       model:
@@ -81,6 +104,8 @@ modules:
       handler: actions.getBlastRadius
     - key: get-context-pack-fn
       handler: actions.getContextPack
+    - key: report-progress-fn
+      handler: actions.reportProgress
 resources:
   - key: main-ui-kit
     path: src/frontend/main-ui-kit/jira-issue-panel.jsx

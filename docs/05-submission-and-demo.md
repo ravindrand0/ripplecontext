@@ -59,18 +59,23 @@ A seed script or a documented manual checklist goes in `seed/`. Judges install o
 sites, so the app must either create sample data on request or the instructions must explain how
 to point the app at any existing issue.
 
-## 6. Judge test instructions (outline)
+## 6. Judge test instructions
 
-1. Open the installation link and install on a Jira and Confluence site where you are admin. Approve the requested scopes.
-2. Run "Load sample data" from the RippleContext project page (or follow the manual steps in the repo) to create the demo project.
-3. Open issue DEMO-1. The RippleContext panel shows the score and findings.
-4. Approve the suggested fixes and watch the score change.
-5. Open Rovo chat and ask the RippleContext agent: "Is DEMO-1 ready, and who does it affect?"
-6. Optional MCP step: in Atlassian Administration, enable the RippleContext tools under Connected apps, then add the MCP URL to a client.
-7. Run the self-test action if anything shows empty results. It reports which scopes and queries work.
+**Requirements:** a Jira and Confluence site where you are admin, with Rovo and the Forge language models enabled. A Forge demo site (`forge site provision`) has all of this.
 
-Judge-facing notes to include: Rovo and Forge LLMs are required (a demo site has both), the app
-sends no data outside Atlassian, and what each write-back does.
+1. Open the installation link and install on **Jira**, then run the link again and install on **Confluence** (the app reads spec pages from Confluence). Approve the requested permissions. They are read-only except `write:jira-work`, which is used only when you click a button.
+2. In Jira open **Apps, then RippleContext**. Press **Run self-test**. All six checks should pass. If one fails, the page shows a fix hint.
+3. **Create demo data (optional, 1 minute).** Either use any issue you have, or run the seed script from the repository: `FORGE_EMAIL=... FORGE_API_TOKEN=... SITE=your-site.atlassian.net PROJECT=KEY SPACE_ID=123 node seed/seed.mjs`. It creates a messy ticket that contradicts a policy page, an open blocker, and a clean ticket.
+4. On the Apps page, enter the messy ticket key and press **Analyse**. Expect **Not ready**, a finding that quotes the ticket and the page side by side, the points lost, and a blast radius of people, teams, linked items and the page, each with a reason.
+5. Fix the ticket (change the value so it matches the page, add acceptance criteria, assign an owner) and press **Re-run analysis**. The score rises and the status becomes **Agent-Ready**. Press **Mark Agent-Ready** to add the `agent-ready` label. Press **Post findings as comment** on a not-ready ticket to post the report.
+6. **Rovo chat:** choose the **RippleContext** agent in the agent picker (not the default agent) and ask: "Is PROJ-123 ready, and who does it affect?"
+7. **MCP (optional):** in Atlassian Administration, go to Apps, Sites, your site, Connected apps, RippleContext, and turn on the tools. Add `https://mcp.atlassian.com/forge/ae7b431a-9caf-4abb-b166-f6803ba65819` to an MCP client (Claude Code: `claude mcp add --transport http ripplecontext <url>`), approve the consent screen, and call `check-readiness`.
+
+**Notes for judges**
+- Everything runs on Atlassian: no data leaves the site, there is no external service, and the language model is Atlassian-hosted.
+- Every read and write runs as the person using the app, so people only see what they already have access to.
+- If the Teamwork Graph is briefly unavailable (the platform sometimes answers "permission checks temporarily unavailable"), the app shows a notice that the blast radius may be incomplete. The readiness verdict does not depend on it. Click **Re-run analysis** to retry.
+- Write actions: the `agent-ready` label, a findings comment, and (through the agent or MCP) a progress comment that needs explicit confirmation. Nothing else is written, and Confluence pages are never edited.
 
 ## 7. Devpost form checklist
 

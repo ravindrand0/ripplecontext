@@ -181,3 +181,22 @@ test('graph hierarchy items not present in Jira links are added as related, with
   assert.equal(item.source, 'teamwork-graph');
   assert.equal(item.relation, 'related');
 });
+
+test('an archived or trashed spec page raises a finding so a stale spec is not trusted silently', async () => {
+  const { deps } = makeDeps({ llm: { pickModel: async () => 'm', compare: async () => '[]' } });
+  deps.confluence.getPage = async (id) => ({ id, title: 'Old policy', status: 'archived', lastModifiedAt: NOW - DAY, text: 'Session tokens expire after 7 days.' });
+  const r = await analyzeIssue('MOB-1', deps);
+  const f = r.findings.find((x) => x.code === 'page-not-current');
+  assert.ok(f);
+  assert.equal(f.severity, 'medium');
+  assert.match(f.title, /archived/);
+});
+
+test('current and draft pages do not raise the not-current finding', async () => {
+  for (const status of ['current', 'draft', undefined]) {
+    const { deps } = makeDeps({ llm: { pickModel: async () => 'm', compare: async () => '[]' } });
+    deps.confluence.getPage = async (id) => ({ id, title: 'P', status, lastModifiedAt: NOW - DAY, text: 'Session tokens expire after 7 days.' });
+    const r = await analyzeIssue('MOB-1', deps);
+    assert.equal(r.findings.some((x) => x.code === 'page-not-current'), false, String(status));
+  }
+});

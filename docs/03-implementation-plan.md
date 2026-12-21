@@ -38,6 +38,27 @@ parallel with B1 and is already in the repository.
 The schedule assumes B1 is cleared by 05:00 PST on Dec 21. Each hour of delay comes out of the
 polish window. After 08:00 PST without B1, scope drops to the "minimum viable entry" below.
 
+## Completion audit (21 Dec 2026, 12:30 PST)
+
+| Item | Status |
+|---|---|
+| Phase 0 tasks | Done, except the external MCP client connection (admin step) |
+| Core, pack builder, audit, blast radius, LLM check, fixes, panel, Rovo agent, MCP module | Done, tested (73 tests) |
+| Seed data | Done (`seed/seed.mjs`: MOBL-58, MOBL-59, MOBL-60) |
+| Self-test for judge setup | Done (Apps page, "Run self-test") |
+| Audit log visible in the panel | Done |
+| Archived or trashed spec page finding | Done |
+| `report-progress` write tool with confirmation | Done |
+| Timing logs for FR-26 and NFR-5 | Done (`RIPPLE_TIMING` in logs), measurements to collect |
+| Production deploy | Done (2.1.0), installed on the demo site |
+| Judge steps and README | Done (docs/05 and README) |
+| Installation link | **Open (you)**: Developer Console, Distribution, Sharing |
+| Install test on a second site | **Open (you)**, needs another Atlassian site |
+| External MCP client test | **Open (you)**: admin enables the tools, then connect a client |
+| Public repo and license | **Open (you)**: decision needed |
+| Demo video, Devpost form | **Open (you)** |
+| Not built, by decision | Goals in the pack, parent/child conflict check, Confluence comments, entity property, project health page, notifications |
+
 ## Phase 0: spike (tasks, in order)
 
 | # | Task | Done when | Status |

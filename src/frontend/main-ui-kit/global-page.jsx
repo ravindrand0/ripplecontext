@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ForgeReconciler, { Text, Stack, Inline, Textfield, Button, Heading, Strong } from '@forge/react';
 import { Report } from './Report';
+import { SelfTest } from './SelfTest';
 
 const KEY_RE = /^[A-Za-z][A-Za-z0-9_]+-\d+$/;
 
@@ -19,6 +20,7 @@ const App = () => {
       </Inline>
       {input && !valid && <Text>Use the format <Strong>PROJ-123</Strong>.</Text>}
       {issueKey && <Report key={issueKey} issueKey={issueKey} />}
+      <SelfTest />
     </Stack>
   );
 };

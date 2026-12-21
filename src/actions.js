@@ -4,7 +4,9 @@
 
 import { analyzeIssue } from './service/analyze.js';
 import { createForgeDeps } from './service/forge-deps.js';
-import { parseIssueKey } from './core/validate.js';
+import { parseIssueKey, validateProgressReport } from './core/validate.js';
+import { addComment } from './service/forge-deps.js';
+import { appendAudit } from './service/audit.js';
 
 async function run(payload, pick) {
   const issueKey = parseIssueKey(payload?.issueKey) ?? parseIssueKey(payload?.context?.jira?.issueKey);
@@ -59,3 +61,23 @@ export const getContextPack = (payload) =>
     specPages: r.pack.pages,
     findings: r.findings.map((f) => ({ severity: f.severity, title: f.title })),
   }));
+
+// Write tool. Posts a comment as the invoking user. Requires confirm === true (see validateProgressReport).
+export async function reportProgress(payload) {
+  const v = validateProgressReport({ ...payload, issueKey: payload?.issueKey ?? payload?.context?.jira?.issueKey });
+  if (!v.ok) return { posted: false, error: v.error };
+  const accountId = payload?.context?.accountId;
+  const cloudId = payload?.context?.cloudId;
+  if (!accountId || !cloudId) return { posted: false, error: 'Cannot identify the current user or site for this request.' };
+  try {
+    await addComment(v.issueKey, { version: 1, type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Progress update', marks: [{ type: 'strong' }] }] },
+      { type: 'paragraph', content: [{ type: 'text', text: v.summary }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Posted through a RippleContext tool after the user approved this text.', marks: [{ type: 'em' }] }] },
+    ] });
+    await appendAudit(cloudId, v.issueKey, { by: accountId, action: 'report-progress' });
+    return { posted: true, issueKey: v.issueKey };
+  } catch (err) {
+    return { posted: false, error: `Could not post the comment: ${String(err?.message ?? err).slice(0, 160)}` };
+  }
+}

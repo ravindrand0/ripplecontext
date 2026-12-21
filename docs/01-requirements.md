@@ -30,10 +30,10 @@ The deadline is about 6 days and the entry is solo. Scope is tiered so the cut l
 - `rovo:mcp` module exposing the same actions as tools.
 - Seeded sample data and written judge test steps.
 
-### P1 (ship if P0 is stable by the end of day 4)
-- Project-level "context health" page listing tickets by score.
-- Write-back tool for agents (`report_progress`, posts a Jira comment) with approval flag.
-- Notify or watch affected people from the blast radius panel.
+### P1
+- Write-back tool for agents (`report-progress`, posts a Jira comment, needs `confirm: true`). **Built.**
+- Project-level "context health" page listing tickets by score. **Not built.**
+- Notify or watch affected people from the blast radius panel. **Not built.**
 
 ### P2 (only if time remains)
 - Bitbucket and pull request data (via Teamwork Graph external PR relationships).
@@ -45,7 +45,7 @@ The deadline is about 6 days and the entry is solo. Scope is tiered so the cut l
 IDs are referenced by the plan and tests.
 
 ### 4.1 Context pack
-- **FR-1** Given an issue key, the system returns a pack containing: the issue (summary, description, acceptance criteria, status, assignee, reporter), linked work items (blocks, is blocked by, relates, parent, children), linked Confluence pages, goals, and recent comments (last 90 days).
+- **FR-1** Given an issue key, the system returns a pack containing: the issue (summary, description, acceptance criteria, status, assignee, reporter), linked work items (blocks, is blocked by, related, plus items the Teamwork Graph adds), linked Confluence pages, and comment authors. *Not built: Atlassian goals and comment text (dropped for time).*
 - **FR-2** Each pack item records its source (Teamwork Graph, Jira REST, Confluence REST), its last-updated timestamp, and the path by which it was discovered.
 - **FR-3** The pack is bounded: at most 25 items per category, at most 2 graph hops, and total size under 1 MB (the Rovo action payload limit is 5 MB).
 - **FR-4** Sources are either **gating** (Jira issue, spec pages, contradiction check) or **enrichment** (Teamwork Graph reads). If a gating source fails, the result is marked `incomplete`, the score is provisional, and the ticket cannot be Agent-Ready. If an enrichment source fails, it is listed as `degraded`, the impact score loses 6 points, a visible warning is shown, and the verdict is unaffected.
@@ -57,7 +57,8 @@ IDs are referenced by the plan and tests.
   - linked Confluence page not updated since before the issue's last major change
   - linked page or work item that is archived, deleted, or inaccessible
   - issue marked done while a blocking item is open
-  - duplicate or conflicting status between parent and children
+  - linked page that is archived or trashed (finding `page-not-current`)
+  - *Not built: conflicting status between parent and children.*
 - **FR-6** Semantic check using Forge LLMs: compare the issue's acceptance criteria and description against each linked spec page and report contradictions as findings with quoted evidence from both sides.
 - **FR-7** Every LLM finding must include verbatim quotes from the source texts. A finding whose quotes are not found in the source text is discarded (guards against hallucination).
 - **FR-8** LLM results are cached by content hash so unchanged inputs are not re-analysed.
@@ -72,11 +73,11 @@ IDs are referenced by the plan and tests.
 - **FR-13** Score 0 to 100 computed deterministically from the findings and pack (formula in doc 02).
 - **FR-14** The score response lists, per component, the points lost and the findings responsible.
 - **FR-15** A score at or above the threshold (default 80) with no gating `incomplete` source and no high-severity finding gives status `Agent-Ready`. A score below 50 or any high finding gives `Not ready`. Everything else is `Needs work`.
-- **FR-16** Applying the Agent-Ready status adds a Jira label and an entity property, only after a user approves.
+- **FR-16** Applying the Agent-Ready status adds the Jira label `agent-ready`, only after a user approves and only when a fresh analysis returns Agent-Ready. *The entity property was dropped: the label is enough.*
 
 ### 4.5 Fix approval
-- **FR-17** The panel proposes fixes (add a comment tagging the owner, flag a stale page via a Confluence footer comment, add a missing-AC prompt). Nothing is changed until the user approves a fix.
-- **FR-18** Each applied fix is recorded in an audit log (who, when, what, before and after).
+- **FR-17** Every finding carries a suggested fix in text. The only write-backs are two approved buttons: post the findings as a Jira comment, and mark Agent-Ready. Nothing is changed until the user clicks. *Confluence footer comments and owner tagging were dropped.*
+- **FR-18** Each applied write-back is recorded in an audit log in Forge storage (who, when, what, status and score) and the last five entries are shown in the panel. *Before and after values are not stored.*
 - **FR-19** The app never edits Confluence page bodies in P0 or P1.
 
 ### 4.6 Rovo agent
@@ -84,9 +85,9 @@ IDs are referenced by the plan and tests.
 - **FR-21** The agent states when a result is incomplete and never invents graph data.
 
 ### 4.7 MCP tools
-- **FR-22** The `rovo:mcp` module exposes: `get_context_pack`, `get_blast_radius`, `check_readiness`, and (P1) `report_progress`.
+- **FR-22** The `rovo:mcp` module exposes four tools: `get-context-pack`, `get-blast-radius`, `check-readiness` and `report-progress`.
 - **FR-23** Tool inputs are validated. The issue key is parsed and checked against a strict pattern. The calling user's identity comes from the invocation context, never from an input.
-- **FR-24** Read tools use `actionVerb: GET`. Write tools use `UPDATE` or `CREATE` and require an explicit `confirm` input set to true.
+- **FR-24** Read tools use `actionVerb: GET`. The write tool (`report-progress`) uses `UPDATE` and refuses to post unless `confirm` is the boolean `true`. The agent prompt tells the model to set it only after the user approved the exact text.
 
 ### 4.8 Issue panel
 - **FR-25** A Jira issue panel shows score, status, findings grouped by severity, blast radius with evidence, and fix buttons.
@@ -103,7 +104,7 @@ IDs are referenced by the plan and tests.
 | NFR-5 | Rovo actions finish within about 20 seconds. Slow work is precomputed and cached. |
 | NFR-6 | No secrets in the repository. No personal data stored beyond account IDs and cached findings. |
 | NFR-7 | Deterministic core (scoring, ranking, pack assembly) has unit tests that run offline. |
-| NFR-8 | Works on a Forge demo site (enterprise Jira, Confluence, Rovo) with no manual configuration beyond install. |
+| NFR-8 | Works on a Forge demo site (enterprise Jira, Confluence, Rovo) with no manual configuration beyond install. A self-test on the Apps page checks Jira, Confluence, the Teamwork Graph, storage and the language model, and gives a fix hint for each failure. |
 
 ## 6. Acceptance criteria for the demo
 

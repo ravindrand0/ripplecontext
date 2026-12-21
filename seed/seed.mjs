@@ -1,6 +1,7 @@
 // Seeds demo data for RippleContext on a Jira and Confluence site.
 // Usage: FORGE_EMAIL=you@example.com FORGE_API_TOKEN=... SITE=your-site.atlassian.net node seed/seed.mjs
 // Idempotent: does nothing if demo issues already exist (label "ripplecontext-demo").
+// Set DRY_RUN=1 to check lookups (issue type, people) without creating anything.
 // Credentials come from the environment only and are never written anywhere.
 
 const { FORGE_EMAIL, FORGE_API_TOKEN, SITE = 'one-atlas-fzvz.atlassian.net', PROJECT = 'MOBL', SPACE_ID = '1703939' } = process.env;
@@ -27,8 +28,21 @@ if (existing.issues.length > 0) {
   process.exit(0);
 }
 
-const users = async (q) => (await call('GET', `/rest/api/3/user/search?query=${encodeURIComponent(q)}`))[0]?.accountId;
-const [mitch, alana] = await Promise.all([users('Mitch'), users('Alana')]);
+// Portable: use any two people the site has, falling back to the current user.
+const me = (await call('GET', '/rest/api/3/myself')).accountId;
+const people = (await call('GET', '/rest/api/3/user/search?query=a&maxResults=10')).filter((u) => u.accountType === 'atlassian' && u.active).map((u) => u.accountId);
+const mitch = people[0] ?? me;
+const alana = people[1] ?? me;
+
+// Pick the Task issue type of the target project instead of assuming an id.
+const types = await call('GET', `/rest/api/3/issue/createmeta/${PROJECT}/issuetypes`);
+const taskType = (types.issueTypes ?? types.values ?? []).find((t) => t.name === 'Task') ?? (types.issueTypes ?? types.values ?? []).find((t) => !t.subtask);
+if (!taskType) throw new Error(`No usable issue type in project ${PROJECT}`);
+
+if (process.env.DRY_RUN) {
+  console.log(`Dry run OK: project ${PROJECT}, issue type "${taskType.name}" (${taskType.id}), people found: ${people.length}, current user: ${me}. Nothing was created.`);
+  process.exit(0);
+}
 
 const page = await call('POST', '/wiki/api/v2/pages', {
   spaceId: SPACE_ID,
@@ -44,7 +58,7 @@ console.log('Created page', pageUrl);
 
 const create = async (summary, description, assignee) => {
   const r = await call('POST', '/rest/api/3/issue', {
-    fields: { project: { key: PROJECT }, issuetype: { id: '10002' }, summary, description, labels: ['ripplecontext-demo'], ...(assignee ? { assignee: { accountId: assignee } } : {}) },
+    fields: { project: { key: PROJECT }, issuetype: { id: taskType.id }, summary, description, labels: ['ripplecontext-demo'], ...(assignee ? { assignee: { accountId: assignee } } : {}) },
   });
   return r.key;
 };

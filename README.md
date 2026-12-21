@@ -19,6 +19,16 @@ Deadline: 23 Dec 2026, 01:30 IST (22 Dec 2026, 12:00 pm Pacific). Solo entry.
 | [docs/06-sources-and-assumptions.md](docs/06-sources-and-assumptions.md) | What was verified from documentation and what is still an assumption |
 | [docs/07-phase0-report.md](docs/07-phase0-report.md) | Phase 0 results, blocker B1 and how to clear it |
 
+## Try it
+
+1. Install from the installation link on Jira and Confluence (link in the Devpost entry).
+2. Jira, Apps, RippleContext, run the self-test, then analyse an issue key.
+3. In Rovo chat pick the RippleContext agent. Optional: connect the MCP tools.
+
+Full judge steps with expected results: [docs/05-submission-and-demo.md](docs/05-submission-and-demo.md), section 6.
+
+Develop: `npm install`, `npm test` (73 tests, no network needed), `forge deploy`. Demo data: `node seed/seed.mjs`.
+
 ## One-paragraph pitch
 
 RippleContext builds a verified "context pack" for every Jira issue by walking the Teamwork Graph
@@ -46,5 +56,5 @@ Name checks run on 16 Dec 2026, all with limited search tooling:
 
 ## Status
 
-Built and deployed to the Forge production environment and installed on the demo site: Jira issue panel and Apps page, Rovo agent with three actions, MCP module, demo seed. 65 unit tests (`npm test`).
+Built and deployed to the Forge production environment and installed on the demo site: Jira issue panel and Apps page, Rovo agent with three actions, MCP module, demo seed. 73 unit tests (`npm test`), a self-test, an audit trail, and a confirmed write tool.
 Open: external MCP client check, judge installation link, demo video, Devpost submission (see docs/05 and docs/07).
