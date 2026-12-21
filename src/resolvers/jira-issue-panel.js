@@ -1,8 +1,14 @@
-import Resolver from '@forge/resolver';
-import api, { route } from '@forge/api';
+import ResolverImport from '@forge/resolver';
+import * as forgeApi from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { chat, list } from '@forge/llm';
 import { createTwgClient } from '../core/twg.js';
+
+// Interop guard: depending on the bundler's module handling, a CommonJS default import can arrive
+// wrapped in a namespace object. Unwrap it so `new Resolver()` and `api.asUser()` always work.
+const Resolver = ResolverImport.default ?? ResolverImport;
+const api = forgeApi.default ?? forgeApi;
+const route = forgeApi.route ?? api.route;
 
 const resolver = new Resolver();
 
