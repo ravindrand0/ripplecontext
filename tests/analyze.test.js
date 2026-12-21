@@ -92,15 +92,17 @@ test('a clean ticket with a consistent page is Agent-Ready', async () => {
   assert.equal(r.final, true);
 });
 
-test('a failing graph read marks the result incomplete and blocks Agent-Ready', async () => {
+test('a failing graph read is reported as degraded, lowers impact points, and does not block the verdict', async () => {
   const { deps } = makeDeps({
     llm: { pickModel: async () => 'm', compare: async () => '[]' },
     twg: { readAll: async () => ({ nodes: [], incomplete: true, errors: [{ message: 'rate limited' }] }) },
   });
   const r = await analyzeIssue('MOB-1', deps);
-  assert.equal(r.final, false);
-  assert.notEqual(r.status, 'Agent-Ready');
-  assert.ok(r.pack.incomplete.some((s) => s.startsWith('teamwork-graph')));
+  assert.equal(r.final, true);
+  assert.ok(r.pack.degraded.some((s) => s.startsWith('teamwork-graph')));
+  assert.equal(r.pack.incomplete.length, 0);
+  assert.equal(r.components.impact.score, 9);
+  assert.equal(r.status, 'Agent-Ready');
 });
 
 test('an LLM failure is reported, never silently treated as no contradictions', async () => {

@@ -56,6 +56,12 @@ export function Report({ issueKey }) {
         </SectionMessage>
       )}
 
+      {result.pack.degraded?.length > 0 && (
+        <SectionMessage appearance="information" title="Blast radius may be incomplete">
+          <Text>Teamwork Graph data was temporarily unavailable ({result.pack.degraded.join(', ')}). The readiness verdict is not affected. Re-run to retry.</Text>
+        </SectionMessage>
+      )}
+
       <Stack space="space.050">
         <Heading size="small">Score breakdown</Heading>
         {AREAS.map(([k, label]) => {

@@ -9,7 +9,7 @@ import { verifyFindings } from '../core/validate.js';
 
 export const PROMPT_VERSION = 'v1';
 // Bump when the shape or logic of a result changes, so cached results from older deploys are ignored.
-export const RESULT_VERSION = '6';
+export const RESULT_VERSION = '7';
 const MAX_PAGES = 4;
 const MAX_LLM_PAGES = 3;
 const MAX_USERS_FOR_TEAMS = 5;
@@ -37,7 +37,7 @@ const rel = (r) => REL_WORDS[r] ?? 'is linked to';
 const isDone = (statusCategory) => statusCategory === 'done';
 const person = (p) => (p?.accountId ? { accountId: p.accountId, name: p.name ?? p.displayName ?? p.accountId } : null);
 
-async function graphNodes(twg, incomplete, notes, label, q, variables, maxPages = 2) {
+async function graphNodes(twg, degraded, notes, label, q, variables, maxPages = 2) {
   const r = await twg.readAll(label, q.text, variables, q.field, maxPages);
   if (r.unsupported) {
     notes.push(`The Teamwork Graph does not support the "${label}" query on this site, so Jira data was used instead.`);
@@ -45,7 +45,7 @@ async function graphNodes(twg, incomplete, notes, label, q, variables, maxPages 
     return [];
   }
   if (r.incomplete) {
-    incomplete.push(`teamwork-graph:${label}`);
+    degraded.push(`teamwork-graph:${label}`);
     console.log('RIPPLE_TWG_ERROR', label, JSON.stringify(r.errors ?? []).slice(0, 600));
   }
   return r.nodes;
@@ -54,7 +54,8 @@ async function graphNodes(twg, incomplete, notes, label, q, variables, maxPages 
 export async function analyzeIssue(issueKey, deps) {
   const { jira, confluence, twg, llm, cache, cloudId, siteHost, now: nowFn = Date.now } = deps;
   const now = nowFn();
-  const incomplete = [];
+  const incomplete = []; // gating: the verdict cannot be trusted without these
+  const degraded = []; // enrichment: graph reads that add people, teams and owners
   const notes = [];
 
   const cacheKey = `result:${RESULT_VERSION}:${cloudId}:${issueKey}`;
@@ -72,7 +73,7 @@ export async function analyzeIssue(issueKey, deps) {
   // ---- linked work items: Jira links plus Teamwork Graph hierarchy -------------------------------
   const linked = new Map();
   for (const l of issue.links) linked.set(l.key, { ...l, source: 'jira-link' });
-  const hierarchy = await graphNodes(twg, incomplete, notes, 'hierarchy', Q.hierarchy, { id: issueAri }, 1);
+  const hierarchy = await graphNodes(twg, degraded, notes, 'hierarchy', Q.hierarchy, { id: issueAri }, 1);
   for (const n of hierarchy) {
     if (!n?.key || n.key === issueKey) continue;
     const existing = linked.get(n.key);
@@ -102,8 +103,8 @@ export async function analyzeIssue(issueKey, deps) {
   const pageOwners = new Map();
   await Promise.all(pages.map(async (pg) => {
     const [owners, contributors] = await Promise.all([
-      graphNodes(twg, incomplete, notes, 'pageOwners', Q.pageOwners, { id: ARI.page(cloudId, pg.id) }, 1),
-      graphNodes(twg, incomplete, notes, 'pageContributors', Q.pageContributors, { id: ARI.page(cloudId, pg.id) }, 1),
+      graphNodes(twg, degraded, notes, 'pageOwners', Q.pageOwners, { id: ARI.page(cloudId, pg.id) }, 1),
+      graphNodes(twg, degraded, notes, 'pageContributors', Q.pageContributors, { id: ARI.page(cloudId, pg.id) }, 1),
     ]);
     pageOwners.set(pg.id, { owners: owners.map(person).filter(Boolean), contributors: contributors.map(person).filter(Boolean) });
   }));
@@ -154,28 +155,32 @@ export async function analyzeIssue(issueKey, deps) {
     cand.push({ type: 'item', id: l.key, name: `${l.key} ${l.summary ?? ''}`.trim(), relation: l.relation === 'child' || l.relation === 'parent' ? l.relation : l.relation ?? 'related', path: [issueKey, rel(l.relation), l.key], hops: 1, owned: Boolean(l.assignee) });
     addPerson(l.assignee, 'assignee', [issueKey, rel(l.relation), l.key, 'assigned to', l.assignee?.name], 2);
   }
+  // If the owner read failed, ownership is unknown, which is not the same as having no owner.
+  const ownersKnown = !degraded.includes('teamwork-graph:pageOwners');
   for (const pg of pages) {
     const o = pageOwners.get(pg.id) ?? { owners: [], contributors: [] };
-    cand.push({ type: 'page', id: pg.id, name: pg.title, relation: 'related', path: [issueKey, 'spec page', pg.title], hops: 1, owned: o.owners.length > 0 });
+    cand.push({ type: 'page', id: pg.id, name: pg.title, relation: 'related', path: [issueKey, 'spec page', pg.title], hops: 1, owned: ownersKnown ? o.owners.length > 0 : undefined });
     for (const p of o.owners) addPerson(p, 'linkedPageOwner', [issueKey, 'spec page', pg.title, 'owned by', p.name], 2);
     for (const p of o.contributors) addPerson(p, 'mentioned', [issueKey, 'spec page', pg.title, 'edited by', p.name], 2);
   }
   const people = [...new Map(cand.filter((c) => c.type === 'person').map((c) => [c.id, c])).values()].slice(0, MAX_USERS_FOR_TEAMS);
   await Promise.all(people.map(async (p) => {
-    const teams = await graphNodes(twg, incomplete, notes, 'userTeams', Q.userTeams, { userId: ARI.user(p.id) }, 1);
+    const teams = await graphNodes(twg, degraded, notes, 'userTeams', Q.userTeams, { userId: ARI.user(p.id) }, 1);
     for (const t of teams.slice(0, 3)) cand.push({ type: 'team', id: t.id, name: t.displayName, relation: 'teamAssigned', path: [p.name, 'is in team', t.displayName], hops: 2, owned: true });
   }));
-  const spaceTeams = await graphNodes(twg, incomplete, notes, 'teamsBySpace', Q.teamsBySpace, { spaceAri: ARI.project(cloudId, issue.projectId) }, 1);
+  const spaceTeams = await graphNodes(twg, degraded, notes, 'teamsBySpace', Q.teamsBySpace, { spaceAri: ARI.project(cloudId, issue.projectId) }, 1);
   for (const t of spaceTeams) cand.push({ type: 'team', id: t.id, name: t.displayName, relation: 'teamAssigned', path: [`${issue.projectKey} project`, 'linked to team', t.displayName], hops: 1, owned: true });
   const blast = rankBlast(cand);
 
   // ---- score -------------------------------------------------------------------------------------
   const uniqIncomplete = [...new Set(incomplete)];
+  const uniqDegraded = [...new Set(degraded)];
   const pack = {
     issue: { hasAcceptanceCriteria: AC_RE.test(issueText), hasAssignee: Boolean(issue.assignee), descriptionLength: (issue.descriptionText ?? '').length, updatedAt: issue.updatedAt },
     linkedPages: pages.map((p) => ({ id: p.id, title: p.title, lastModifiedAt: p.lastModifiedAt })),
     blockers: linkedItems.filter((l) => l.relation === 'blockedBy').map((l) => ({ key: l.key, open: !isDone(l.statusCategory), updatedAt: l.updatedAt ?? now })),
     incomplete: uniqIncomplete,
+    degraded: uniqDegraded,
   };
   const scored = computeScore({ pack, findings, blast, now });
 
@@ -186,7 +191,7 @@ export async function analyzeIssue(issueKey, deps) {
     ...scored,
     findings,
     blast,
-    pack: { linkedItems: linkedItems.map(({ key, summary, relation, statusCategory, source }) => ({ key, summary, relation, statusCategory, source })), pages: pages.map((p) => ({ id: p.id, title: p.title, lastModifiedAt: p.lastModifiedAt })), incomplete: uniqIncomplete },
+    pack: { linkedItems: linkedItems.map(({ key, summary, relation, statusCategory, source }) => ({ key, summary, relation, statusCategory, source })), pages: pages.map((p) => ({ id: p.id, title: p.title, lastModifiedAt: p.lastModifiedAt })), incomplete: uniqIncomplete, degraded: uniqDegraded },
     notes,
     generatedAt: now,
     viewer: deps.accountId,

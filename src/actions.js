@@ -30,6 +30,7 @@ const brief = (result) => ({
   score: result.score,
   complete: result.final,
   incompleteSources: result.pack.incomplete,
+  blastRadiusGaps: result.pack.degraded,
   pointsLost: Object.fromEntries(Object.entries(result.components).map(([k, c]) => [k, c.lost.map((l) => `${l.reason} (-${l.points})`)])),
   findings: result.findings.map((f) => ({ severity: f.severity, title: f.title, ticketSays: f.claimFromIssue, pageSays: f.claimFromPage, suggestedFix: f.suggestedFix })),
   notes: result.notes,
@@ -42,6 +43,7 @@ export const getBlastRadius = (payload) =>
     issueKey: r.issueKey,
     complete: r.final,
     incompleteSources: r.pack.incomplete,
+    blastRadiusGaps: r.pack.degraded,
     affected: r.blast.slice(0, 20).map((b) => ({ type: b.type, name: b.name, why: b.reasons.slice(0, 2) })),
   }));
 
