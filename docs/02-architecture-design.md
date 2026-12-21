@@ -86,7 +86,7 @@ Total 100 points. Each component starts full and loses points for findings.
 | Component | Points | Loses points when |
 |---|---|---|
 | Completeness | 30 | no acceptance criteria (-12), no assignee (-6), description under 200 chars (-6), no linked spec page (-6) |
-| Freshness | 25 | each linked page older than the issue's last substantive change by 90 days (-5, max -15), page not viewed or edited in 180 days (-5), stale blocker (-5) |
+| Freshness | 25 | each linked page older than the issue's last substantive change by 90 days (-5, max -15), no linked page edited in 180 days (-5, applied once), stale blocker, meaning open and not updated for 30 days (-5) |
 | Consistency | 30 | each high finding (-15), medium (-8), low (-3), floor 0 |
 | Impact clarity | 15 | blast radius includes a team or person with no owner or unresolved status (-3 each, max -9), graph incomplete (-6) |
 

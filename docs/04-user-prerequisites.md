@@ -13,6 +13,7 @@ YouTube) needs you, or needs a credential from you.
 | 1 | **Devpost account**, registered for Codegeist 2026 at https://codegeist2026.devpost.com/ | Required to submit. Accept the rules. | Free |
 | 2 | **Atlassian account** (your own email) | Forge login and the demo site | Free |
 | 3 | **Atlassian API token** (https://id.atlassian.com/manage-profile/security/api-tokens) | Non-interactive `forge login` | Free |
+| 3a | **Forge Developer Space** with Developer Terms accepted (https://developer.atlassian.com/console, or `forge developer-spaces create`) | `forge create` and `forge register` fail without it. Makes you its admin and billing admin. | Free |
 | 4 | **Forge demo site** from `forge site provision` | Enterprise Jira, Confluence, Rovo, 90 days, one per developer. Judges use the same kind of site, with Rovo and Forge LLMs. | Free |
 | 5 | **GitHub account** and a public repo | Source for judges. Check the rules page for whether a public repo is required. | Free |
 | 6 | **YouTube account** | The demo video must be public and under 5 minutes | Free |
