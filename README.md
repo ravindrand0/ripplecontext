@@ -17,6 +17,7 @@ Deadline: 23 Dec 2026, 01:30 IST (22 Dec 2026, 12:00 pm Pacific). Solo entry.
 | [docs/04-user-prerequisites.md](docs/04-user-prerequisites.md) | Accounts, tools, and decisions needed from you |
 | [docs/05-submission-and-demo.md](docs/05-submission-and-demo.md) | Judging criteria mapping, demo script, Devpost submission checklist |
 | [docs/06-sources-and-assumptions.md](docs/06-sources-and-assumptions.md) | What was verified from documentation and what is still an assumption |
+| [docs/07-phase0-report.md](docs/07-phase0-report.md) | Phase 0 results, blocker B1 and how to clear it |
 
 ## One-paragraph pitch
 
@@ -45,4 +46,5 @@ Name checks run on 16 Dec 2026, all with limited search tooling:
 
 ## Status
 
-Planning documents only. No application code has been written yet. Phase 0 (spike) has started.
+Planning documents, an offline core library (`src/core`) and 34 passing unit tests (`npm test`).
+The Forge app itself is not scaffolded yet: it is blocked on creating a Forge Developer Space (see docs/07).

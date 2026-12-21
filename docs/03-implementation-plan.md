@@ -1,77 +1,88 @@
-# 03. Implementation plan
+# 03. Implementation plan (revised 21 Dec 2026)
 
-Today is Wed 16 Dec 2026. The deadline is Wed 23 Dec 2026, 01:30 IST. That is about 6.5 days.
-Dec 22 (IST) is reserved for submission only. Treat Dec 21 night IST as the real deadline.
+The first version of this plan assumed about 6 days. The real clock on 21 Dec 2026 at 03:07 PST
+showed about **33 hours** left. This version replaces it.
 
-## Phase 0: Spike and de-risk (Dec 16 to 17)
+- Deadline: Tue 22 Dec 2026, 12:00 pm PST = Wed 23 Dec 2026, 01:30 IST.
+- Internal **build freeze**: Tue 22 Dec, 02:00 PST (15:30 IST on 22 Dec).
+- Internal **submit by**: Tue 22 Dec, 06:00 PST (19:30 IST on 22 Dec). Six hours of buffer.
+- Times below are PST with IST in brackets.
 
-Goal: prove each external dependency works on a real demo site before building on it.
+## Critical path and blockers
 
-| # | Task | Done when |
+| # | Blocker | Owner | Needed by | Status |
+|---|---|---|---|---|
+| B1 | **Forge Developer Space** exists and Developer Terms accepted. `forge create` and `forge register` fail without it. | You (or you tell me to run `forge developer-spaces create`, which makes you admin and billing admin) | Dec 21, 05:00 PST | **Open** |
+| B2 | Rovo chat available on the demo site | Done: demo site has Rovo | | Closed |
+| B3 | Devpost registration | You | | Done per you |
+| B4 | Demo video recording and upload | You | Dec 22, 04:00 PST | Open |
+| B5 | Final Devpost form submission | You | Dec 22, 06:00 PST | Open |
+
+Everything that does not touch the Atlassian platform (core logic, tests, docs) proceeds in
+parallel with B1 and is already in the repository.
+
+## Schedule
+
+| Window (PST) | IST | Work | Exit check |
+|---|---|---|---|
+| Dec 21 03:00 to 05:00 | 16:30 to 18:30 | Offline core: scorer, graph client, validators, ranking, tests. Docs revised. **Unblock B1.** | `npm test` green, PR merged |
+| Dec 21 05:00 to 08:00 | 18:30 to 21:30 | Phase 0 spike on the demo site: scaffold, deploy, install, TWG echo, Rovo action, MCP, LLM, storage (tasks 0.1 to 0.9) | Spike results written to doc 07 |
+| Dec 21 08:00 to 13:00 | 21:30 to 02:30 | Pack builder, deterministic audit, blast radius wired to real queries, issue panel (P0 core) | Panel shows a real score on a seeded issue |
+| Dec 21 13:00 to 17:00 | 02:30 to 06:30 | LLM contradiction check, fix approval, Rovo agent | Contradiction found with two quotes |
+| Dec 21 17:00 to 21:00 | 06:30 to 10:30 | MCP module, seed data, self-test action, production deploy and install link | Install on a second site works |
+| Dec 21 21:00 to Dec 22 02:00 | 10:30 to 15:30 | Fix bugs found in end-to-end run, polish panel states, README and judge steps | Build freeze at 02:00 |
+| Dec 22 02:00 to 04:00 | 15:30 to 17:30 | You record the video from my script. Screenshots. Devpost text. | Video public on YouTube |
+| Dec 22 04:00 to 06:00 | 17:30 to 19:30 | Final install-link test, Devpost submission | Submitted |
+| Dec 22 06:00 to 12:00 | 19:30 to 01:30 | Buffer only. No new features. | |
+
+The schedule assumes B1 is cleared by 05:00 PST on Dec 21. Each hour of delay comes out of the
+polish window. After 08:00 PST without B1, scope drops to the "minimum viable entry" below.
+
+## Phase 0: spike (tasks, in order)
+
+| # | Task | Done when | Status |
+|---|---|---|---|
+| 0.1 | CLI installed, authenticated | `forge whoami` works | Done |
+| 0.2 | Demo site provisioned | Site active | Done (`one-atlas-fzvz`, expires 2027-03-16) |
+| 0.3 | Developer Space and terms | `forge developer-spaces list` shows a space | **Blocked (B1)** |
+| 0.4 | `forge create` Jira issue panel app, deploy, install to demo site | Panel renders | Blocked by 0.3 |
+| 0.5 | TWG echo query from panel and backend | Echo returns | Blocked by 0.4 |
+| 0.6 | Find curated queries for linked work items and linked pages | Names and scopes recorded in doc 07 | Blocked by 0.4 |
+| 0.7 | Rovo agent with one action, TWG call from the action | Works, else cache-from-panel design | Blocked by 0.4 |
+| 0.8 | `rovo:mcp` plus an MCP client call | Tool call returns | Blocked by 0.7 |
+| 0.9 | Forge LLM call and storage round trip | JSON parsed, value stored | Blocked by 0.4 |
+
+## Work packages after Phase 0
+
+| Package | Requirements | Notes |
 |---|---|---|
-| 0.1 | Install Forge CLI, `forge login`, `forge site provision` | demo site URL works, Rovo visible |
-| 0.2 | `forge create` hello-world Jira issue panel, deploy, install with `forge install --demo-site` | panel renders on an issue |
-| 0.3 | `requestTeamworkGraph` echo query from panel and from a backend resolver | echo returns |
-| 0.4 | Find curated queries for linked work items and linked Confluence pages in the query builder (`teamwork-graph.atlassian.com/query-builder`) | list of working queries and scopes written into doc 06 |
-| 0.5 | Rovo agent with one GET action, called from Rovo chat | agent answers using the action |
-| 0.6 | Call `requestTeamworkGraph` from that action | works, or fall back to cache-from-panel design |
-| 0.7 | `rovo:mcp` exposing that action, enable in admin, connect one MCP client | tool call returns data |
-| 0.8 | Forge LLMs call with the `llm` module | JSON response parsed |
-| 0.9 | Forge storage read and write | round trip works |
+| Core (offline, done first) | FR-13 to FR-15, FR-23, FR-7, FR-11, NFR-4, NFR-7 | `src/core/*` with unit tests. Already in the repo. |
+| Pack builder | FR-1 to FR-4 | Needs real query names from 0.6 |
+| Deterministic audit | FR-5 | Fixture tests |
+| Blast radius wiring | FR-9 to FR-12 | Uses `rankBlast` |
+| LLM check | FR-6 to FR-8 | Uses `verifyFindings` |
+| Fixes and audit log | FR-16 to FR-19 | |
+| Panel | FR-25, FR-26 | |
+| Rovo agent | FR-20, FR-21 | |
+| MCP | FR-22 to FR-24 | |
+| Seed data and self-test | NFR-8 | |
 
-Decision gate at end of 0.x: if 0.6 fails, actions serve cached results only. If 0.7 fails, keep
-the Rovo agent and drop the MCP claim from the pitch only after trying a second client.
+## Minimum viable entry (fallback if B1 clears after 08:00 PST)
 
-## Phase 1: Core library (Dec 17 to 18)
+Must have: issue panel with readiness score, deterministic findings, blast radius from the
+Teamwork Graph with evidence, install link, video, judge steps.
+Drop first: LLM check, fix approval write-backs, MCP.
+Keep MCP only if Phase 0 task 0.8 passes without extra work, because the bonus prize needs it.
 
-| # | Task | Requirements |
-|---|---|---|
-| 1.1 | Graph client with naming, paging, retry, `incomplete` flag | NFR-4 |
-| 1.2 | Pack builder with bounds and provenance | FR-1 to FR-4 |
-| 1.3 | Scorer and config, unit tests | FR-13 to FR-15 |
-| 1.4 | Deterministic auditor, fixture tests | FR-5 |
-| 1.5 | Blast radius with evidence paths and ranking | FR-9 to FR-12 |
+## Cut line during the build
 
-## Phase 2: Semantic check and fixes (Dec 18 to 19)
-
-| # | Task | Requirements |
-|---|---|---|
-| 2.1 | LLM contradiction check, quote validation, cache | FR-6 to FR-8 |
-| 2.2 | Proposed fixes and approved write-backs, audit log | FR-16 to FR-19 |
-| 2.3 | Seed sample data on the demo site (script or documented manual steps) | acceptance criteria 1 to 3 |
-
-## Phase 3: Surfaces (Dec 19 to 20)
-
-| # | Task | Requirements |
-|---|---|---|
-| 3.1 | Issue panel UI: score, findings, blast radius, approve fix | FR-25, FR-26 |
-| 3.2 | Rovo agent prompt and conversation starters | FR-20, FR-21 |
-| 3.3 | MCP module, validation, `app.rovo` metadata | FR-22 to FR-24 |
-| 3.4 | Self-test action for judge setup | NFR-8 |
-
-## Phase 4: Package and submit (Dec 21 to 22)
-
-| # | Task |
-|---|---|
-| 4.1 | `forge deploy -e production`, Distribution set to Sharing, copy installation link, test install on a clean site |
-| 4.2 | Record demo video (under 5 minutes, public on YouTube) |
-| 4.3 | Write judge test instructions and Devpost description (doc 05) |
-| 4.4 | Public repo, license, README with setup steps |
-| 4.5 | Submit on Devpost at least 12 hours before the deadline, then verify the link works |
-
-## Cut line
-
-If behind schedule at the end of Dec 19, cut in this order:
-1. P1 items (project page, write-back tool, notifications).
-2. LLM check reduced to one linked page per issue.
-3. Blast radius limited to people and teams (drop pages).
-4. MCP dropped, keep Rovo agent (only after trying a second client).
-
-Never cut: seeded demo, readiness score, evidence on every finding, working install link.
+Cut in this order if behind: P1 items, LLM check (use deterministic only), page entries in blast
+radius, fix write-backs, MCP.
+Never cut: seeded demo, score, evidence on every finding, working install link.
 
 ## Working agreements
 
-- Commit small and often. One branch, tagged `v-submission` at the final deploy.
-- Unit tests for deterministic code. No automated tests for UI beyond a manual checklist.
-- Every external call goes through one client so rate limits and errors are handled once.
-- Do not add features not listed in doc 01 without removing something of equal size.
+- One branch per work package, small PRs, merge only after `npm test` passes.
+- All graph calls go through `src/core/twg.js`.
+- No new features without removing something of equal size.
+- No scope changes after the production deploy, because a scope change forces admin re-consent.
