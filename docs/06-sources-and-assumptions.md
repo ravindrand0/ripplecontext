@@ -37,18 +37,18 @@ Source: [Codegeist 2026 Teamwork Graph tutorial on dev.to](https://dev.to/mihai_
 
 - `requestTeamworkGraph` failed with "User is not permitted to query this organization" inside a Rovo action while working from a UI resolver. Staff could not reproduce it reliably. See the [thread](https://community.developer.atlassian.com/t/requestteamworkgraph-works-from-a-ui-resolver-but-returns-user-is-not-permitted-to-query-this-organization-inside-a-rovo-action/104086). Phase 0 task 0.6 tests this.
 
-## Assumptions to verify in Phase 0
+## Assumptions, resolved in Phase 0 (21 Dec 2026)
 
-| # | Assumption | If false |
+| # | Assumption | Outcome |
 |---|---|---|
-| A1 | A curated query exists for linked Jira work items. | Use Jira REST issue links, keep graph for people, teams, comments, goals |
-| A2 | A curated query exists for Confluence pages linked to a work item. | Use Jira remote links and Confluence search by issue key |
-| A3 | Team membership and team-assigned work are readable with the scopes in doc 02. | Reduce blast radius to people and linked items |
-| A4 | The Forge storage package and API names used in doc 02 are current. | Adjust `store.js` only |
-| A5 | The `llm` module manifest syntax and model names match the API reference. | Adjust `llm.js` only |
-| A6 | An MCP client can connect to a Forge `rovo:mcp` server on the demo site. | Keep the Rovo agent, state the MCP limitation honestly |
-| A7 | The Node version in the sandbox (v24) works with the Forge CLI. | Use an LTS Node 22 via a version manager |
-| A8 | Categories and bonus selection rules on the Devpost form match the summary in doc 05. | Update doc 05 |
+| A1 | A curated query exists for linked Jira work items. | Partly. `jiraWorkItemHierarchy` exists but the `kinds` filter is not implemented on the demo site. Used unfiltered, with Jira issue links as the primary source |
+| A2 | A curated query exists for Confluence pages linked to a work item. | **No.** Jira remote links, description URLs and CQL search are used |
+| A3 | Team membership readable with the planned scopes. | Yes (`atlassianUserInTeams`, `atlassianTeamsBySpace`) |
+| A4 | Forge storage package and API. | Yes: `@forge/kvs` with `kvs.get` and `kvs.set` |
+| A5 | `llm` module syntax and models. | Yes: `llm` module with `model: [claude]`, `chat` and `list` from `@forge/llm`. Output is an array of parts |
+| A6 | An external MCP client can connect. | **Not yet verified.** Needs an admin action |
+| A7 | Node 24 works with the Forge CLI. | Yes (CLI 16.2.0). The app runtime is `nodejs26.x` |
+| A8 | Categories and bonus selection on Devpost. | Not verified (Devpost blocks automated fetches) |
 
 ## Not verified at all
 

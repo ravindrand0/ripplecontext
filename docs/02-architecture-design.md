@@ -70,14 +70,23 @@ Planned graph reads (curated query names to be confirmed in the Phase 0 spike):
 | Goals linked to an issue | `jiraWorkItemGoals(id)` (confirmed) |
 | Work assigned to a user or team member | `atlassianUserAssignedJiraWorkItems(userId)` (confirmed) |
 | User teams and team members | `userTeams`, `teamMembers` style queries (confirmed in the tutorial) |
-| Linked work items | relationship `Jira work item links Jira work item` exists, query name to confirm |
-| Linked Confluence pages | to confirm in the spike, fallback is Jira remote links plus Confluence search |
+| Linked work items | `jiraWorkItemHierarchy(id)`, used unfiltered because the `kinds` filter returned `OperationNotSupported` on the demo site. Relations come from Jira issue links |
+| Linked Confluence pages | No curated query exists. Jira remote links, URLs in the description and Confluence CQL search are used. Page owners and contributors come from `confluencePageOwners` and `confluencePageContributors` |
 | Blocks and child relationships | relationships `Jira work item blocks`, `has child` exist, query names to confirm |
 
 Likely scopes (from the documented pattern): `read:graph:user:atlassian`, `read:graph:team:atlassian`,
 `read:graph:issue:jira`, `read:graph:page:confluence`, plus `read:jira-work`, `read:jira-user`,
 `read:confluence-content.summary`, `search:confluence`, `read:chat:rovo` if the agent needs it.
 Final list is fixed in Phase 0.
+
+### 4a. Reliability rules for graph reads (verified on the demo site)
+
+- Calls run at most two at a time. The platform answers bursts with `PERMISSION_RATE_LIMITED` (HTTP 503, `retryable: true`).
+- Retries use gaps of 0.4, 1.2 and 2.5 seconds. Any error flagged `retryable` is retried.
+- `OperationNotSupported` is not retried. It is reported as a note and does not count as a failed read.
+- Graph reads are **enrichment**. Their failure degrades the blast radius and shows a warning. It does not block the verdict.
+- Every query is validated against the committed schema (`schema/twg.graphql`) in `tests/queries.test.js`.
+- Results are cached for 15 minutes per user, under a key that includes `RESULT_VERSION`.
 
 ## 5. Readiness score model
 
@@ -88,7 +97,7 @@ Total 100 points. Each component starts full and loses points for findings.
 | Completeness | 30 | no acceptance criteria (-12), no assignee (-6), description under 200 chars (-6), no linked spec page (-6) |
 | Freshness | 25 | each linked page older than the issue's last substantive change by 90 days (-5, max -15), no linked page edited in 180 days (-5, applied once), stale blocker, meaning open and not updated for 30 days (-5) |
 | Consistency | 30 | each high finding (-15), medium (-8), low (-3), floor 0 |
-| Impact clarity | 15 | blast radius includes a team or person with no owner or unresolved status (-3 each, max -9), graph incomplete (-6) |
+| Impact clarity | 15 | an affected entry with a known absence of owner (-3 each, max -9), any unavailable source, gating or graph (-6). An unknown owner is not penalised |
 
 Status:
 - `Agent-Ready`: score >= 80, no high finding, no `incomplete` source.

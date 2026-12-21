@@ -31,9 +31,9 @@ Source: a secondary write-up of the rules (see doc 06). Confirm on the Devpost r
 
 | Time | Scene | Message |
 |---|---|---|
-| 0:00 to 0:25 | Jira issue with a red score of 38 and the label "Not ready" | Hook: this ticket looks fine, but an agent would build the wrong thing |
+| 0:00 to 0:25 | MOBL-58 in RippleContext: Not ready, 61/100 | Hook: this ticket looks fine, but an agent would build the wrong thing |
 | 0:25 to 1:10 | Findings list: spec says 30-day expiry, ticket says 7 days. Click a finding to see both quotes | Context debt, with evidence |
-| 1:10 to 1:50 | Approve two fixes. Score rises to 86, label becomes Agent-Ready | Closing the gap in two clicks |
+| 1:10 to 1:50 | Edit the ticket live: fix the expiry to 30 days, add acceptance criteria, assign an owner. Re-run: Agent-Ready, then click Mark Agent-Ready (label added) | The score moves because the context moved |
 | 1:50 to 2:35 | Blast radius: 3 teams, 7 people, 2 pages, each with a reason path | Who is affected, and why, from the Teamwork Graph |
 | 2:35 to 3:10 | Rovo chat: "Is PROJ-123 ready? Who does it affect?" Same answer as the panel | One source of truth |
 | 3:10 to 3:50 | Coding agent calls the MCP tool, receives the pack, opens a PR (or posts progress to the ticket) | Agents get verified context |
@@ -41,7 +41,11 @@ Source: a secondary write-up of the rules (see doc 06). Confirm on the Devpost r
 
 Rules for the video: public on YouTube, no secrets on screen, captions on, no music that hides narration.
 
-## 5. Seeded demo data (to build)
+## 5. Seeded demo data (built, `seed/seed.mjs`)
+
+Tickets on the demo site: **MOBL-58** (messy, Not ready, 61/100), **MOBL-59** (blocker), **MOBL-60** (clean, Agent-Ready). See doc 07.
+The original design notes follow.
+
 
 A demo project with about 12 issues and 4 Confluence pages across at least 3 teams.
 - One issue with a deliberate spec contradiction (expiry 30 days vs 7 days).
