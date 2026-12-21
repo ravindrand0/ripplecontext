@@ -64,7 +64,10 @@ const clean = await create(
   alana,
 );
 
-await call('POST', '/rest/api/3/issueLink', { type: { name: 'Blocks' }, inwardIssue: { key: messy }, outwardIssue: { key: blocker } });
+// Jira reads this as "inwardIssue blocks outwardIssue", so the blocker is the inward issue.
+await call('POST', '/rest/api/3/issueLink', { type: { name: 'Blocks' }, inwardIssue: { key: blocker }, outwardIssue: { key: messy } });
+// The project auto-assigns new issues, so unassign the messy ticket explicitly.
+await call('PUT', `/rest/api/3/issue/${messy}/assignee`, { accountId: null });
 for (const key of [messy, clean]) {
   await call('POST', `/rest/api/3/issue/${key}/remotelink`, { object: { url: pageUrl, title: 'Session token policy (RippleContext demo)' } });
 }
