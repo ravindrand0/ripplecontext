@@ -7,6 +7,13 @@ modules:
       render: native
       title: RippleContext
       icon: resource:icons;icon.svg
+  jira:globalPage:
+    - key: ripplecontext-global-page
+      resource: global-page
+      resolver:
+        function: panel-resolver
+      render: native
+      title: RippleContext
   llm:
     - key: ripplecontext-llm
       model:
@@ -17,6 +24,8 @@ modules:
 resources:
   - key: main-ui-kit
     path: src/frontend/main-ui-kit/jira-issue-panel.jsx
+  - key: global-page
+    path: src/frontend/main-ui-kit/global-page.jsx
   - key: icons
     path: icons
 permissions:

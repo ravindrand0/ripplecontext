@@ -31,10 +31,12 @@ async function step(results, name, fn) {
 
 // ---- Phase 0 spike: one probe per platform assumption --------------------
 
-resolver.define('probe', async ({ context }) => {
+resolver.define('probe', async ({ context, payload }) => {
   const cloudId = context.cloudId;
   const issue = context.extension?.issue ?? {};
-  const issueKey = issue.key;
+  const requested = typeof payload?.issueKey === 'string' ? payload.issueKey.trim().toUpperCase() : undefined;
+  const issueKey = requested && /^[A-Z][A-Z0-9_]+-\d+$/.test(requested) ? requested : issue.key;
+  if (!issueKey) return { issueKey: null, results: [{ name: 'input', ok: false, ms: 0, error: 'No valid issue key supplied' }] };
   const results = [];
   const twg = createTwgClient({ request: twgRequest, prefix: 'ripplecontext' });
   let issueAri;
