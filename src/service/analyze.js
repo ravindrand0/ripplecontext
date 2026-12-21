@@ -9,7 +9,7 @@ import { verifyFindings } from '../core/validate.js';
 
 export const PROMPT_VERSION = 'v1';
 // Bump when the shape or logic of a result changes, so cached results from older deploys are ignored.
-export const RESULT_VERSION = '7';
+export const RESULT_VERSION = '8';
 const MAX_PAGES = 4;
 const MAX_LLM_PAGES = 3;
 const MAX_USERS_FOR_TEAMS = 5;
@@ -52,6 +52,7 @@ async function graphNodes(twg, degraded, notes, label, q, variables, maxPages = 
 }
 
 export async function analyzeIssue(issueKey, deps) {
+  const startedAt = Date.now();
   const { jira, confluence, twg, llm, cache, cloudId, siteHost, now: nowFn = Date.now } = deps;
   const now = nowFn();
   const incomplete = []; // gating: the verdict cannot be trusted without these
@@ -114,6 +115,12 @@ export async function analyzeIssue(issueKey, deps) {
   const openBlockers = linkedItems.filter((l) => l.relation === 'blockedBy' && !isDone(l.statusCategory));
   if (isDone(issue.statusCategory) && openBlockers.length > 0) {
     findings.push({ code: 'done-with-open-blocker', severity: 'high', title: `Marked done while blocked by open work (${openBlockers.map((b) => b.key).join(', ')})`, suggestedFix: 'Reopen the ticket or close the blockers.' });
+  }
+
+  for (const pg of pages) {
+    if (pg.status && !['current', 'draft'].includes(pg.status)) {
+      findings.push({ code: 'page-not-current', severity: 'medium', title: `Spec page "${pg.title}" is ${pg.status}`, suggestedFix: 'Link the current version of the spec, or restore the page.', page: { id: pg.id, title: pg.title } });
+    }
   }
 
   if (pages.length > 0) {
@@ -198,5 +205,6 @@ export async function analyzeIssue(issueKey, deps) {
     cached: false,
   };
   await cache.set(cacheKey, result).catch(() => {});
+  console.log('RIPPLE_TIMING', JSON.stringify({ issueKey, ms: Date.now() - startedAt, pages: pages.length, linked: linkedItems.length, degraded: uniqDegraded.length, incomplete: uniqIncomplete.length }));
   return result;
 }

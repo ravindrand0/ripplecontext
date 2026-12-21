@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIssueKey, quoteAppearsIn, verifyFindings, normaliseText } from '../src/core/validate.js';
+import { parseIssueKey, quoteAppearsIn, verifyFindings, normaliseText, validateProgressReport } from '../src/core/validate.js';
 
 test('parseIssueKey accepts valid keys and normalises case and whitespace', () => {
   assert.equal(parseIssueKey('PROJ-123'), 'PROJ-123');
@@ -42,4 +42,25 @@ test('verifyFindings drops findings with invented quotes or bad severity', () =>
 
 test('verifyFindings tolerates non-array input', () => {
   assert.deepEqual(verifyFindings(undefined, 'a', 'b'), { kept: [], dropped: [] });
+});
+
+test('validateProgressReport accepts a confirmed, well-formed report', () => {
+  const r = validateProgressReport({ issueKey: 'proj-1', summary: '  Started work on token expiry.  ', confirm: true });
+  assert.deepEqual(r, { ok: true, issueKey: 'PROJ-1', summary: 'Started work on token expiry.' });
+});
+
+test('validateProgressReport refuses to write without explicit boolean confirmation', () => {
+  for (const confirm of [undefined, false, 'true', 1, null, 'yes']) {
+    const r = validateProgressReport({ issueKey: 'PROJ-1', summary: 'Valid summary text', confirm });
+    assert.equal(r.ok, false, `confirm=${String(confirm)}`);
+    assert.match(r.error, /confirm/);
+  }
+});
+
+test('validateProgressReport rejects bad keys and bad summary lengths', () => {
+  assert.equal(validateProgressReport({ issueKey: 'nope', summary: 'Valid summary', confirm: true }).ok, false);
+  assert.equal(validateProgressReport({ issueKey: 'PROJ-1', summary: 'abc', confirm: true }).ok, false);
+  assert.equal(validateProgressReport({ issueKey: 'PROJ-1', summary: 'x'.repeat(2001), confirm: true }).ok, false);
+  assert.equal(validateProgressReport({ issueKey: 'PROJ-1', summary: 42, confirm: true }).ok, false);
+  assert.equal(validateProgressReport(undefined).ok, false);
 });

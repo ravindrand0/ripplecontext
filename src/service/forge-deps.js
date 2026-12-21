@@ -39,6 +39,11 @@ export async function createForgeDeps({ cloudId, accountId }) {
   const siteHost = info?.baseUrl ? new URL(info.baseUrl).hostname : undefined;
 
   const jira = {
+    async myself() {
+      const j = await jiraJson(route`/rest/api/3/myself`);
+      if (!j) throw new Error('Jira did not return the current user');
+      return { accountId: j.accountId, name: j.displayName };
+    },
     async getIssue(key) {
       const j = await jiraJson(route`/rest/api/3/issue/${key}?fields=${FIELDS}`);
       if (!j) return null;
@@ -85,12 +90,17 @@ export async function createForgeDeps({ cloudId, accountId }) {
       const j = await r.json();
       return (j.results ?? []).map((x) => ({ id: x.content?.id, title: x.title ?? x.content?.title })).filter((x) => x.id);
     },
+    async ping() {
+      const r = await api.asUser().requestConfluence(route`/wiki/rest/api/search?cql=${'type = page'}&limit=1`);
+      if (!r.ok) throw new Error(`Confluence ${r.status}`);
+      return ((await r.json()).results ?? []).length;
+    },
     async getPage(id) {
       if (!/^\d+$/.test(String(id))) return null;
       const r = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}?body-format=storage`);
       if (!r.ok) return null;
       const j = await r.json();
-      return { id: String(j.id), title: j.title ?? `Page ${id}`, lastModifiedAt: Date.parse(j.version?.createdAt ?? j.createdAt), text: storageToText(j.body?.storage?.value) };
+      return { id: String(j.id), title: j.title ?? `Page ${id}`, status: j.status, lastModifiedAt: Date.parse(j.version?.createdAt ?? j.createdAt), text: storageToText(j.body?.storage?.value) };
     },
   };
 
@@ -118,6 +128,7 @@ export async function createForgeDeps({ cloudId, accountId }) {
   const cache = {
     get: (k) => kvs.get(k),
     set: (k, v) => kvs.set(k, v),
+    delete: (k) => kvs.delete(k),
   };
 
   return { cloudId, accountId, siteHost, jira, confluence, twg, llm, cache, now: Date.now };

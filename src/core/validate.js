@@ -50,3 +50,16 @@ export function verifyFindings(findings, issueText, pageText) {
   }
   return { kept, dropped };
 }
+
+/**
+ * Validate the input of the write-back "report progress" tool. A write only happens when the caller
+ * passes confirm === true, which the agent is instructed to set only after the user approved the text.
+ */
+export function validateProgressReport(input) {
+  const issueKey = parseIssueKey(input?.issueKey);
+  if (!issueKey) return { ok: false, error: 'Provide a valid Jira issue key such as PROJ-123.' };
+  if (input?.confirm !== true) return { ok: false, error: 'Nothing was posted. Set confirm to true only after the user has approved this exact comment.' };
+  const summary = typeof input?.summary === 'string' ? input.summary.trim() : '';
+  if (summary.length < 5 || summary.length > 2000) return { ok: false, error: 'summary must be between 5 and 2000 characters.' };
+  return { ok: true, issueKey, summary };
+}

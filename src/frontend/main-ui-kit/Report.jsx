@@ -104,6 +104,13 @@ export function Report({ issueKey }) {
         <Stack space="space.050"><Heading size="small">Notes</Heading>{result.notes.map((n, i) => <Text key={i}>{n}</Text>)}</Stack>
       )}
 
+      {result.audit?.length > 0 && (
+        <Stack space="space.050">
+          <Heading size="small">Recent actions on this ticket</Heading>
+          {result.audit.map((a, i) => <Text key={i}>{new Date(a.at).toLocaleString()}: {a.action}{a.status ? ` (${a.status}, ${a.score}/100)` : ''}</Text>)}
+        </Stack>
+      )}
+
       {flash && <SectionMessage appearance={flash.appearance}><Text>{flash.text}</Text></SectionMessage>}
 
       <Inline space="space.100">
