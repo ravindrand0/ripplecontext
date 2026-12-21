@@ -18,11 +18,30 @@ export function operationName(prefix, operation) {
   return `${prefix}_${operation}`;
 }
 
+/** True when the platform says the call can be retried (rate limits, temporary permission-check outages). */
 export function isRateLimited(errors) {
   return (errors ?? []).some((e) => {
     const text = `${e?.message ?? ''} ${e?.extensions?.classification ?? ''} ${e?.extensions?.code ?? ''}`;
-    return /rate.?limit/i.test(text);
+    return /rate.?limit/i.test(text) || e?.extensions?.retryable === true;
   });
+}
+
+/** True when the platform reports the operation as not implemented. Retrying cannot help. */
+export function isUnsupported(errors) {
+  return (errors ?? []).some((e) => e?.extensions?.classification === 'OperationNotSupported');
+}
+
+/** Tiny semaphore so bursts of parallel graph calls do not trip the permission-check rate limit. */
+function createLimiter(max) {
+  let active = 0;
+  const waiting = [];
+  const next = () => {
+    if (active >= max || waiting.length === 0) return;
+    active++;
+    const { fn, resolve, reject } = waiting.shift();
+    fn().then(resolve, reject).finally(() => { active--; next(); });
+  };
+  return (fn) => new Promise((resolve, reject) => { waiting.push({ fn, resolve, reject }); next(); });
 }
 
 /**
@@ -32,7 +51,8 @@ export function isRateLimited(errors) {
  * @param {(ms:number)=>Promise<void>} [deps.sleep]
  * @param {number} [deps.maxRetries]
  */
-export function createTwgClient({ request, prefix, sleep = defaultSleep, maxRetries = 3 }) {
+export function createTwgClient({ request, prefix, sleep = defaultSleep, maxRetries = 3, concurrency = 2, backoffMs = [400, 1200, 2500] }) {
+  const limit = createLimiter(concurrency);
   /** Run one named query. Never throws on API errors, returns { data, errors, incomplete }. */
   async function run(operation, queryTemplate, variables = {}) {
     const name = operationName(prefix, operation);
@@ -40,16 +60,17 @@ export function createTwgClient({ request, prefix, sleep = defaultSleep, maxRetr
     let last;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        last = await request(query, variables);
+        last = await limit(() => request(query, variables));
       } catch (err) {
         last = { data: null, errors: [{ message: String(err?.message ?? err) }] };
       }
       const errors = last?.errors ?? [];
-      if (errors.length === 0) return { data: last?.data ?? null, errors: [], incomplete: false };
+      if (errors.length === 0) return { data: last?.data ?? null, errors: [], incomplete: false, unsupported: false };
+      if (isUnsupported(errors)) return { data: null, errors, incomplete: true, unsupported: true };
       if (!isRateLimited(errors) || attempt === maxRetries) break;
-      await sleep(250 * 2 ** attempt);
+      await sleep(backoffMs[Math.min(attempt, backoffMs.length - 1)]);
     }
-    return { data: last?.data ?? null, errors: last?.errors ?? [], incomplete: true };
+    return { data: last?.data ?? null, errors: last?.errors ?? [], incomplete: true, unsupported: false };
   }
 
   /**
@@ -62,14 +83,15 @@ export function createTwgClient({ request, prefix, sleep = defaultSleep, maxRetr
     let after = null;
     for (let page = 0; page < maxPages; page++) {
       const r = await run(operation, queryTemplate, { ...variables, first: PAGE_SIZE, after });
-      if (r.incomplete) return { nodes, incomplete: true, errors: r.errors };
+      if (r.unsupported) return { nodes: [], incomplete: false, unsupported: true, errors: r.errors };
+      if (r.incomplete) return { nodes, incomplete: true, unsupported: false, errors: r.errors };
       const conn = r.data?.[field];
       for (const edge of conn?.edges ?? []) if (edge?.node) nodes.push(edge.node);
-      if (!conn?.pageInfo?.hasNextPage) return { nodes, incomplete: false, errors: [] };
+      if (!conn?.pageInfo?.hasNextPage) return { nodes, incomplete: false, unsupported: false, errors: [] };
       after = conn.pageInfo.endCursor;
     }
     // More pages exist than we are willing to read: say so rather than pretending it is complete.
-    return { nodes, incomplete: true, errors: [{ message: `truncated after ${maxPages} pages` }] };
+    return { nodes, incomplete: true, unsupported: false, errors: [{ message: `truncated after ${maxPages} pages` }] };
   }
 
   return { run, readAll };

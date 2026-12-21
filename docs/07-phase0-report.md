@@ -2,61 +2,56 @@
 
 ## Result
 
-Phase 0 is **partly complete**. The platform spike is blocked on one account-level step that only
-the account owner can approve. All work that does not need the platform is done and tested.
+Phase 0 is **complete**, except for the external MCP client connection, which needs an admin
+action on the demo site (see "Open").
 
-## Completed
+## Verified on the demo site
 
-| Task | Result |
+Probe run on `one-atlas-fzvz.atlassian.net`, issue MOBL-27, from a signed-in user.
+
+| Check | Result |
 |---|---|
-| Forge CLI installed and authenticated | CLI 16.2.0, `forge whoami` returns the account |
-| Demo site | `one-atlas-fzvz.atlassian.net`, active, expires 2027-03-16 (Rovo and Forge LLMs included) |
-| Network access from the sandbox | Atlassian developer domains reachable |
-| Offline core library | `src/core/score.js`, `twg.js`, `blast.js`, `validate.js` |
-| Unit tests | 34 tests, all passing (`npm test`) |
+| Jira REST as the user | OK |
+| Teamwork Graph echo and curated queries from a backend function | OK (`atlassianUserInTeams` returned 20 teams) |
+| Teamwork Graph from API token | **Not supported**: the endpoint rejects API tokens. Only the schema file can be fetched with a token. |
+| `jiraWorkItemHierarchy` | The field `title` does not exist on `JiraWorkItem`. Use `key` and `summary`. With a `kinds` filter the platform answered "operation not implemented" (`OperationNotSupported`). The unfiltered call works. |
+| Issue to Confluence page link in the graph | **No curated query exists.** Pages are found through Jira remote links, URLs in the description, and Confluence CQL search. |
+| Page owners and contributors from the graph | Work, subject to transient errors (below) |
+| Forge storage (KVS) round trip | OK |
+| Forge LLM list and chat | OK. Active models include haiku, sonnet and opus classes. Replies arrive as an array of content parts, often inside a code fence, so the parser unwraps both. |
+| Rovo agent with actions in Rovo chat | OK. The agent calls the actions and returns score, findings and quotes. The agent must be selected in the agent picker, otherwise Rovo's default agent answers. |
+| Graph calls from inside a Rovo action | OK. Same transient errors as the panel. |
+| Production deploy and install on Jira and Confluence | OK. The app is eligible for Runs on Atlassian. |
 
-## Blocked: B1, Forge Developer Space
+## Findings that changed the design
 
-`forge create` and `forge register` need a Developer Space and acceptance of the Developer Terms.
-`forge developer-spaces list` reports that the account is not a member of any space.
-
-`forge developer-spaces create` would make the account owner the **admin and billing admin** of a
-new space. That is a legal and billing action on the owner's behalf, so it was not run.
-
-### How to unblock (either option)
-
-**Option A, in the browser (about 2 minutes):**
-1. Open https://developer.atlassian.com/console and sign in as ravindra.nd0@gmail.com.
-2. Create a Developer Space when prompted and accept the terms.
-3. Tell the assistant it is done.
-
-**Option B, tell the assistant to do it:** reply with explicit approval, for example "Create the
-developer space named `ripplecontext` and accept the terms". The assistant then runs
-`forge developer-spaces create ripplecontext` followed by `forge create ... --accept-terms`.
-
-## Next commands once unblocked
-
-```bash
-forge developer-spaces list --json                       # get the space id
-forge create ripplecontext-app --template jira-global-page-issue-panel \
-  --developer-space-id <id> --accept-terms --non-interactive
-forge deploy
-forge install --demo-site
-```
-
-Then tasks 0.5 to 0.9 in doc 03 run in order, and results are appended to this file.
-
-## Findings that changed the plan
-
-| Finding | Effect |
+| Finding | Change |
 |---|---|
-| Only about 33 hours remained on 21 Dec 03:07 PST, not 6 days | Plan in doc 03 rewritten with a build freeze and a minimum viable entry |
-| A Developer Space is required before any Forge app exists | Added as blocker B1 in docs 03 and 04 |
-| `node --test tests/` fails on Node 24 | The test script uses a glob |
-| A free sandbox home directory is read-only | CLI is installed under `/projects/sandbox/.tools`, outside the repo |
+| `PERMISSION_RATE_LIMITED` ("Permission checks are temporarily unavailable", HTTP 503, `retryable: true`) appears intermittently on graph reads that return permission-checked objects, and bursts of parallel calls make it worse | Graph calls run at most 2 at a time, with retry gaps of 0.4, 1.2 and 2.5 seconds, and any error marked `retryable` is retried |
+| The graph can be down while Jira and Confluence are fine | Sources are split. **Gating**: Jira issue, spec pages, contradiction check. **Enrichment**: graph reads. A graph outage costs 6 impact points and shows a visible warning but does not block Agent-Ready |
+| An unknown owner is not the same as no owner | When the owner read fails, the page's ownership is unknown and is not penalised |
+| A stale cached result hid a deploy | The result cache key carries a version (`RESULT_VERSION`), bumped when logic changes |
+| A guessed field name cost one deploy cycle | The Teamwork Graph schema is committed in `schema/twg.graphql` and every query is validated against it in tests, with a control test for the field that failed |
+| `"type": "module"` in `package.json` broke the Forge bundler (`out_namespaceObject is not a constructor`) | Removed. Tests run as ESM through Node's syntax detection |
+| Seed data was wrong in two places (link direction, auto-assigned owner), found by Rovo's own answer | Fixed in `seed/seed.mjs` |
 
-## Still unverified (needs the platform)
+## Seeded demo data
 
-A1 to A8 in doc 06 are unchanged. In particular: curated queries for linked pages, whether
-`requestTeamworkGraph` works inside a Rovo action, the MCP client connection, and the Forge LLM
-manifest syntax.
+Run `node seed/seed.mjs` with `FORGE_EMAIL`, `FORGE_API_TOKEN` and `SITE` in the environment. It is idempotent.
+
+| Ticket | Purpose | Expected |
+|---|---|---|
+| MOBL-58 | Says 7 days, policy page says 30 days. No acceptance criteria, no assignee, short description. Blocked by MOBL-59. | Not ready, 61/100, one high finding |
+| MOBL-59 | Open blocker, assigned | linked item |
+| MOBL-60 | Consistent with the page, acceptance criteria, assignee | Agent-Ready |
+
+Observed on 21 Dec 2026: MOBL-60 Agent-Ready. MOBL-58 61/100 with all graph reads complete,
+three teams and two people in the blast radius.
+
+## Open
+
+| Item | Needs |
+|---|---|
+| Connect an external MCP client | An admin turns on the tools in Atlassian Administration, Apps, Sites, Connected apps. Endpoint: `https://mcp.atlassian.com/forge/ae7b431a-9caf-4abb-b166-f6803ba65819` |
+| Installation link for judges | Developer Console, Distribution, Sharing |
+| `app.rovo` manifest field | Linter warns it will be required for deployments from 5 Jan 2027. The published schema does not accept it yet, so it is not added. Do not redeploy after 5 Jan without it. |

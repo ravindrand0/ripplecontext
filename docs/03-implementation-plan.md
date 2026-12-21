@@ -12,7 +12,7 @@ showed about **33 hours** left. This version replaces it.
 
 | # | Blocker | Owner | Needed by | Status |
 |---|---|---|---|---|
-| B1 | **Forge Developer Space** exists and Developer Terms accepted. `forge create` and `forge register` fail without it. | You (or you tell me to run `forge developer-spaces create`, which makes you admin and billing admin) | Dec 21, 05:00 PST | **Open** |
+| B1 | ~~**Forge Developer Space**~~ cleared 21 Dec, space `cosmos`. Original: **Forge Developer Space** exists and Developer Terms accepted. `forge create` and `forge register` fail without it. | You (or you tell me to run `forge developer-spaces create`, which makes you admin and billing admin) | Dec 21, 05:00 PST | **Open** |
 | B2 | Rovo chat available on the demo site | Done: demo site has Rovo | | Closed |
 | B3 | Devpost registration | You | | Done per you |
 | B4 | Demo video recording and upload | You | Dec 22, 04:00 PST | Open |
@@ -44,13 +44,13 @@ polish window. After 08:00 PST without B1, scope drops to the "minimum viable en
 |---|---|---|---|
 | 0.1 | CLI installed, authenticated | `forge whoami` works | Done |
 | 0.2 | Demo site provisioned | Site active | Done (`one-atlas-fzvz`, expires 2027-03-16) |
-| 0.3 | Developer Space and terms | `forge developer-spaces list` shows a space | **Blocked (B1)** |
-| 0.4 | `forge create` Jira issue panel app, deploy, install to demo site | Panel renders | Blocked by 0.3 |
-| 0.5 | TWG echo query from panel and backend | Echo returns | Blocked by 0.4 |
-| 0.6 | Find curated queries for linked work items and linked pages | Names and scopes recorded in doc 07 | Blocked by 0.4 |
-| 0.7 | Rovo agent with one action, TWG call from the action | Works, else cache-from-panel design | Blocked by 0.4 |
-| 0.8 | `rovo:mcp` plus an MCP client call | Tool call returns | Blocked by 0.7 |
-| 0.9 | Forge LLM call and storage round trip | JSON parsed, value stored | Blocked by 0.4 |
+| 0.3 | Developer Space and terms | `forge developer-spaces list` shows a space | Done (`cosmos`) |
+| 0.4 | `forge create` Jira issue panel app, deploy, install to demo site | Panel renders | Done (production and development) |
+| 0.5 | TWG echo query from panel and backend | Echo returns | Done (backend) |
+| 0.6 | Find curated queries for linked work items and linked pages | Names and scopes recorded in doc 07 | Done. No issue-to-page query exists |
+| 0.7 | Rovo agent with one action, TWG call from the action | Works, else cache-from-panel design | Done. Works, with transient rate limits |
+| 0.8 | `rovo:mcp` plus an MCP client call | Tool call returns | Module deployed. External client connection **open** (admin step) |
+| 0.9 | Forge LLM call and storage round trip | JSON parsed, value stored | Done |
 
 ## Work packages after Phase 0
 

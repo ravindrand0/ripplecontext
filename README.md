@@ -46,5 +46,5 @@ Name checks run on 16 Dec 2026, all with limited search tooling:
 
 ## Status
 
-Planning documents, an offline core library (`src/core`) and 34 passing unit tests (`npm test`).
-The Forge app itself is not scaffolded yet: it is blocked on creating a Forge Developer Space (see docs/07).
+Built and deployed to the Forge production environment and installed on the demo site: Jira issue panel and Apps page, Rovo agent with three actions, MCP module, demo seed. 65 unit tests (`npm test`).
+Open: external MCP client check, judge installation link, demo video, Devpost submission (see docs/05 and docs/07).

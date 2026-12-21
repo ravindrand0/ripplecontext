@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTwgClient, operationName, isRateLimited } from '../src/core/twg.js';
+import { createTwgClient, operationName, isRateLimited, isUnsupported } from '../src/core/twg.js';
 
 const noSleep = async () => {};
 const page = (ids, next) => ({
@@ -40,7 +40,7 @@ test('rate limits are retried with backoff and then succeed', async () => {
   const r = await c.run('comments', 'query OP { x }');
   assert.equal(r.incomplete, false);
   assert.equal(calls, 3);
-  assert.deepEqual(waits, [250, 500]);
+  assert.deepEqual(waits, [400, 1200]);
 });
 
 test('persistent rate limiting is reported incomplete, never as empty', async () => {
@@ -84,4 +84,37 @@ test('isRateLimited detects the variants seen in the field', () => {
   assert.equal(isRateLimited([{ extensions: { classification: 'RateLimit' } }]), true);
   assert.equal(isRateLimited([{ message: 'other' }]), false);
   assert.equal(isRateLimited(undefined), false);
+});
+
+test('platform-flagged retryable errors (permission check outage) are retried', async () => {
+  let calls = 0;
+  const c = createTwgClient({
+    prefix: 'ripplecontext', sleep: noSleep,
+    request: async () => (++calls < 2 ? { errors: [{ message: 'Permission checks are temporarily unavailable.', extensions: { code: 'PERMISSION_RATE_LIMITED', retryable: true } }] } : { data: { ok: 1 } }),
+  });
+  const r = await c.run('pageOwners', 'query OP { x }');
+  assert.equal(r.incomplete, false);
+  assert.equal(calls, 2);
+  assert.equal(isRateLimited([{ extensions: { retryable: true } }]), true);
+});
+
+test('OperationNotSupported is not retried and is reported as unsupported, not as failure to read', async () => {
+  let calls = 0;
+  const c = createTwgClient({ prefix: 'ripplecontext', sleep: noSleep, request: async () => (calls++, { errors: [{ message: 'An operation is not implemented', extensions: { classification: 'OperationNotSupported' } }] }) });
+  const r = await c.readAll('hierarchy', 'query OP { x }', {}, 'jiraWorkItemHierarchy');
+  assert.equal(calls, 1);
+  assert.equal(r.unsupported, true);
+  assert.equal(r.incomplete, false);
+  assert.equal(isUnsupported([{ extensions: { classification: 'OperationNotSupported' } }]), true);
+});
+
+test('no more than the configured number of graph calls run at once', async () => {
+  let active = 0;
+  let peak = 0;
+  const c = createTwgClient({
+    prefix: 'ripplecontext', sleep: noSleep, concurrency: 2,
+    request: async () => { active++; peak = Math.max(peak, active); await new Promise((r) => setTimeout(r, 5)); active--; return { data: { ok: 1 } }; },
+  });
+  await Promise.all(Array.from({ length: 8 }, (_, i) => c.run(`call${i}xx`.slice(0, 8), 'query OP { x }')));
+  assert.equal(peak, 2);
 });

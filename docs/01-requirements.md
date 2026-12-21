@@ -48,7 +48,7 @@ IDs are referenced by the plan and tests.
 - **FR-1** Given an issue key, the system returns a pack containing: the issue (summary, description, acceptance criteria, status, assignee, reporter), linked work items (blocks, is blocked by, relates, parent, children), linked Confluence pages, goals, and recent comments (last 90 days).
 - **FR-2** Each pack item records its source (Teamwork Graph, Jira REST, Confluence REST), its last-updated timestamp, and the path by which it was discovered.
 - **FR-3** The pack is bounded: at most 25 items per category, at most 2 graph hops, and total size under 1 MB (the Rovo action payload limit is 5 MB).
-- **FR-4** If any source fails or is rate limited, the pack marks that source `incomplete` and the readiness score cannot be reported as final.
+- **FR-4** Sources are either **gating** (Jira issue, spec pages, contradiction check) or **enrichment** (Teamwork Graph reads). If a gating source fails, the result is marked `incomplete`, the score is provisional, and the ticket cannot be Agent-Ready. If an enrichment source fails, it is listed as `degraded`, the impact score loses 6 points, a visible warning is shown, and the verdict is unaffected.
 
 ### 4.2 Context debt audit
 - **FR-5** Deterministic checks, each producing a finding with severity, evidence, and a suggested fix:
@@ -71,7 +71,7 @@ IDs are referenced by the plan and tests.
 ### 4.4 Readiness score
 - **FR-13** Score 0 to 100 computed deterministically from the findings and pack (formula in doc 02).
 - **FR-14** The score response lists, per component, the points lost and the findings responsible.
-- **FR-15** A score at or above the threshold (default 80) with no `incomplete` source and no high-severity finding gives status `Agent-Ready`. Otherwise `Not ready` with the list of required fixes.
+- **FR-15** A score at or above the threshold (default 80) with no gating `incomplete` source and no high-severity finding gives status `Agent-Ready`. A score below 50 or any high finding gives `Not ready`. Everything else is `Needs work`.
 - **FR-16** Applying the Agent-Ready status adds a Jira label and an entity property, only after a user approves.
 
 ### 4.5 Fix approval
@@ -99,7 +99,7 @@ IDs are referenced by the plan and tests.
 | NFR-1 | Runs on Atlassian: Forge LLMs and Forge storage only, no external egress. |
 | NFR-2 | Least privilege: declare only the scopes each query needs (one `read:graph:*` scope per object type). |
 | NFR-3 | Every Teamwork Graph and Jira call runs as the user (`asUser`). |
-| NFR-4 | Rate limits: graph client pages at 25 rows, retries with backoff, and treats a zero-row response during throttling as `incomplete`, never as empty. |
+| NFR-4 | Rate limits: the graph client pages at 25 rows, runs at most 2 calls at once, retries retryable errors with backoff, and reports an unreadable source as `degraded` or `incomplete`, never as empty. Queries the platform reports as not supported are noted and do not count as failures. |
 | NFR-5 | Rovo actions finish within about 20 seconds. Slow work is precomputed and cached. |
 | NFR-6 | No secrets in the repository. No personal data stored beyond account IDs and cached findings. |
 | NFR-7 | Deterministic core (scoring, ranking, pack assembly) has unit tests that run offline. |

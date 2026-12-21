@@ -96,3 +96,17 @@ test('scoring is deterministic', () => {
   const args = { pack: cleanPack(), findings: [{ severity: 'low' }], now };
   assert.deepEqual(computeScore(args), computeScore(args));
 });
+
+test('degraded graph data costs impact points but does not block Agent-Ready', () => {
+  const pack = cleanPack();
+  pack.degraded = ['teamwork-graph:hierarchy'];
+  const r = computeScore({ pack, now });
+  assert.equal(r.final, true);
+  assert.equal(r.components.impact.score, 9);
+  assert.equal(r.status, 'Agent-Ready');
+});
+
+test('the unowned-entry reason uses correct grammar', () => {
+  const one = computeScore({ pack: cleanPack(), blast: [{ owned: false }], now });
+  assert.match(one.components.impact.lost[0].reason, /1 affected entry has no owner/);
+});

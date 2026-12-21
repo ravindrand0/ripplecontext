@@ -1,0 +1,116 @@
+modules:
+  jira:issuePanel:
+    - key: ripplecontext-issue-panel
+      resource: main-ui-kit
+      resolver:
+        function: panel-resolver
+      render: native
+      title: RippleContext
+      icon: resource:icons;icon.svg
+  jira:globalPage:
+    - key: ripplecontext-global-page
+      resource: global-page
+      resolver:
+        function: panel-resolver
+      render: native
+      title: RippleContext
+  rovo:agent:
+    - key: ripplecontext-agent
+      name: RippleContext
+      description: Checks whether a Jira ticket is ready to hand to an AI agent, finds contradictions between the ticket and its spec pages, and shows who and which teams it affects.
+      prompt: resource:agent-resource;prompts/agent-prompt.txt
+      conversationStarters:
+        - Is this ticket ready for an AI agent?
+        - Who does this ticket affect?
+        - What is wrong with the context for this ticket?
+      actions:
+        - check-readiness
+        - get-blast-radius
+        - get-context-pack
+  rovo:mcp:
+    - key: ripplecontext-mcp
+      name: RippleContext
+      tools:
+        - check-readiness
+        - get-blast-radius
+        - get-context-pack
+  action:
+    - key: check-readiness
+      name: Check ticket readiness
+      function: check-readiness-fn
+      actionVerb: GET
+      description: Score (0-100) and status for how ready a Jira work item is for an AI agent, plus contradictions between the ticket and its Confluence spec pages with quotes. Use before saying a ticket is ready.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+    - key: get-blast-radius
+      name: Get blast radius
+      function: get-blast-radius-fn
+      actionVerb: GET
+      description: Lists the people, teams, linked work items and Confluence pages affected by a change to a Jira work item, with the reason for each, from the Teamwork Graph.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+    - key: get-context-pack
+      name: Get context pack
+      function: get-context-pack-fn
+      actionVerb: GET
+      description: Returns the verified context for a Jira work item, with its linked work items, spec pages, readiness score and findings. Use to understand a ticket before starting work.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+  llm:
+    - key: ripplecontext-llm
+      model:
+        - claude
+  function:
+    - key: panel-resolver
+      handler: index.handler
+    - key: check-readiness-fn
+      handler: actions.checkReadiness
+    - key: get-blast-radius-fn
+      handler: actions.getBlastRadius
+    - key: get-context-pack-fn
+      handler: actions.getContextPack
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit/jira-issue-panel.jsx
+  - key: global-page
+    path: src/frontend/main-ui-kit/global-page.jsx
+  - key: icons
+    path: icons
+  - key: agent-resource
+    path: resource/agent
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:graph:issue:jira
+    - read:graph:project:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:page:confluence
+    - read:page:confluence
+    - search:confluence
+    - storage:app
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  id: ari:cloud:ecosystem::app/ae7b431a-9caf-4abb-b166-f6803ba65819

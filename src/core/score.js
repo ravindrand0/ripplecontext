@@ -59,9 +59,11 @@ export function computeScore({ pack, findings = [], blast = [], now, config = DE
   }
 
   const unowned = blast.filter((b) => b.owned === false).length;
-  if (unowned > 0) take('impact', Math.min(unowned * c.impact.perUnownedEntry, c.impact.maxUnowned), `${unowned} affected entries have no owner`);
+  if (unowned > 0) take('impact', Math.min(unowned * c.impact.perUnownedEntry, c.impact.maxUnowned), `${unowned} affected ${unowned === 1 ? 'entry has' : 'entries have'} no owner`);
   const incomplete = pack.incomplete ?? [];
-  if (incomplete.length > 0) take('impact', c.impact.incompleteGraph, `Incomplete sources: ${incomplete.join(', ')}`);
+  const degraded = pack.degraded ?? [];
+  // Gating gaps block Agent-Ready. Enrichment gaps (graph data) only cost impact points and show a warning.
+  if (incomplete.length + degraded.length > 0) take('impact', c.impact.incompleteGraph, `Unavailable sources: ${[...incomplete, ...degraded].join(', ')}`);
 
   const components = {};
   let score = 0;

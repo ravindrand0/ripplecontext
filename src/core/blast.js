@@ -16,6 +16,12 @@ export const RELATION_WEIGHT = Object.freeze({
   related: 25,
 });
 
+/** Human wording for the reason shown next to each entry. */
+export const RELATION_LABEL = Object.freeze({
+  assignee: 'Assigned', blocks: 'Blocks', blockedBy: 'Blocked by', teamAssigned: 'Team', parent: 'Parent', child: 'Child',
+  linkedPageOwner: 'Page owner', mentioned: 'Page contributor', commenter: 'Commenter', reporter: 'Reporter', related: 'Related',
+});
+
 const LIMITS = Object.freeze({ person: 15, team: 5, item: 10, page: 5 });
 
 /**
@@ -30,7 +36,7 @@ export function rankBlast(candidates, limits = LIMITS) {
     const base = RELATION_WEIGHT[c.relation] ?? 10;
     const rank = base / Math.max(1, c.hops ?? 1);
     const key = `${c.type}:${c.id}`;
-    const reason = `${c.relation}: ${(c.path ?? []).join(' -> ') || c.name}`;
+    const reason = `${RELATION_LABEL[c.relation] ?? c.relation}: ${(c.path ?? []).join(' > ') || c.name}`;
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, { type: c.type, id: c.id, name: c.name, rank, owned: c.owned, reasons: [reason] });
