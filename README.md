@@ -1,64 +1,66 @@
 # RippleContext
 
-Codegeist 2026 entry. A Forge app for Jira and Confluence that answers one question:
-**Is this ticket safe to hand to an AI agent, and who is affected if we do?**
+A Forge app for Jira and Confluence that answers one question:
+**is this ticket safe to hand to an AI agent, and who is affected if we do?**
 
-Theme: "Build with context. Ship with confidence."
-Hackathon: https://codegeist2026.devpost.com/
-Deadline: 23 Dec 2026, 01:30 IST (22 Dec 2026, 12:00 pm Pacific). Solo entry.
+Built for Codegeist 2026 ("Build with context. Ship with confidence."). Runs entirely on Atlassian.
 
-## Documents
+## What it does
 
-| File | Contents |
-|---|---|
-| [docs/01-requirements.md](docs/01-requirements.md) | Problem, users, scope tiers, functional and non-functional requirements, acceptance criteria |
-| [docs/02-architecture-design.md](docs/02-architecture-design.md) | Components, data flow, Forge manifest, Teamwork Graph usage, scoring model, security |
-| [docs/03-implementation-plan.md](docs/03-implementation-plan.md) | Day-by-day plan to the deadline, task list, cut line |
-| [docs/04-user-prerequisites.md](docs/04-user-prerequisites.md) | Accounts, tools, and decisions needed from you |
-| [docs/05-submission-and-demo.md](docs/05-submission-and-demo.md) | Judging criteria mapping, demo script, Devpost submission checklist |
-| [docs/06-sources-and-assumptions.md](docs/06-sources-and-assumptions.md) | What was verified from documentation and what is still an assumption |
-| [docs/07-phase0-report.md](docs/07-phase0-report.md) | Phase 0 results and verified findings |
-| [docs/08-final-sprint-devpost-and-video.md](docs/08-final-sprint-devpost-and-video.md) | Final sprint with clock times, Devpost text, video script |
+RippleContext reads a Jira ticket, its linked work items and the Confluence pages it points to, then reports:
+
+- **Readiness score, 0 to 100,** with a status (Agent-Ready, Needs work, Not ready) and every point lost explained.
+- **Contradictions** between the ticket and its spec pages. Each finding quotes both sides word for word. The model's finding is discarded if the quotes are not verbatim in the sources.
+- **Blast radius:** people, teams, linked work items and pages, from the Teamwork Graph, each with the reason it is included.
+
+Use it in three ways:
+
+- a **Jira issue panel and Apps page** (with a setup self-test),
+- a **Rovo agent** you can ask in chat,
+- **MCP tools** (`check-readiness`, `get-blast-radius`, `get-context-pack`, `report-progress`) so coding agents can fetch the same verified context.
+
+Writes happen only on approval, always as the signed-in user: post the findings as a comment, add an `agent-ready` label, or post a progress comment after explicit confirmation. Confluence pages are never edited.
 
 ## Try it
 
-1. Install from the installation link on Jira and Confluence (link in the Devpost entry).
-2. Jira, Apps, RippleContext, run the self-test, then analyse an issue key.
-3. In Rovo chat pick the RippleContext agent. Optional: connect the MCP tools.
+1. Install from the installation link given in the project submission, on **Jira and Confluence**.
+2. In Jira open **Apps, then RippleContext**, run the self-test, then analyse an issue key.
+3. In Rovo chat pick the **RippleContext** agent.
 
-Full judge steps with expected results: [docs/05-submission-and-demo.md](docs/05-submission-and-demo.md), section 6.
+Step by step with expected results: [docs/03-judge-guide.md](docs/03-judge-guide.md).
 
-Develop: `npm install`, `npm test` (73 tests, no network needed), `forge deploy`. Demo data: `node seed/seed.mjs`.
+## How it works
 
-## One-paragraph pitch
+- **Atlassian Forge** (Jira and Confluence), UI Kit front end, Node.js.
+- **Teamwork Graph** curated queries for linked work items, page owners and contributors, and team membership. Every query is validated against the committed schema (`schema/twg.graphql`) in the tests.
+- **Forge LLMs** (Atlassian-hosted) for the contradiction check. No external services, no outbound calls.
+- A **deterministic scorer**: the same input always gives the same score.
+- **Reliability:** graph calls run two at a time with backoff. Graph data only enriches the blast radius, so a graph outage shows a notice and never changes the readiness verdict.
+- **Privacy:** reads and writes run as the signed-in user. Cached results expire in 15 minutes, model verdicts in 12 hours. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
-RippleContext builds a verified "context pack" for every Jira issue by walking the Teamwork Graph
-(linked work items, Confluence pages, people, teams, goals). It audits the pack for stale or
-contradictory context, computes who is affected (blast radius) with evidence for each person
-or team, and produces a readiness score. Tickets above the threshold are labelled Agent-Ready.
-The same pack is exposed to coding agents through a Rovo agent and a `rovo:mcp` tool server.
+## Documentation
 
-## Name
+| File | Contents |
+|---|---|
+| [docs/01-requirements.md](docs/01-requirements.md) | Requirements, scope, and what is not built |
+| [docs/02-architecture-design.md](docs/02-architecture-design.md) | Components, data flow, Teamwork Graph usage, scoring model, security |
+| [docs/03-judge-guide.md](docs/03-judge-guide.md) | How to install, run and evaluate |
+| [docs/04-sources-and-assumptions.md](docs/04-sources-and-assumptions.md) | Sources, and which assumptions were verified |
+| [docs/05-platform-findings.md](docs/05-platform-findings.md) | What testing on a real site revealed, and how the design changed |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | Data handling |
 
-**RippleContext** (decided 16 Dec 2026). Tagline: "Know if a ticket is ready for an AI agent, and who it affects."
+## Develop
 
-Name checks run on 16 Dec 2026, all with limited search tooling:
-- Atlassian Marketplace search for "ripple" and "context ripple": no app with this name.
-- Web search for "RippleContext" and "ContextRipple": no results.
-- Rejected: "Preflight" (two Codegeist 2026 Devpost entries and several Marketplace apps use it).
-- Similar names exist elsewhere and were avoided by adding "Context": RippleGuard (Rovo and Teamwork Graph project) and enreap's "Change Ripple AI".
-- Still to do by the owner: browse the Devpost project gallery for the name before submitting. No trademark search was done.
+```
+npm install
+npm test          # 74 tests, no network needed
+forge deploy      # needs the Forge CLI and your own developer space
+node seed/seed.mjs   # demo data, see docs/03-judge-guide.md
+```
 
-## Environment (set up 16 Dec 2026)
+## Known limits
 
-- Forge CLI 16.2.0 installed at `/projects/sandbox/.tools` (outside this folder, not for commit).
-- Authenticated as the account owner using environment variables only. No token is stored in any file.
-- Demo site: https://one-atlas-fzvz.atlassian.net (active, expires 2027-03-16, covers the judging window).
-
-## Status
-
-Built and deployed to the Forge production environment and installed on the demo site: Jira issue panel and Apps page, Rovo agent with three actions, MCP module, demo seed. 73 unit tests (`npm test`), a self-test, an audit trail, and a confirmed write tool.
-Open: external MCP client check, judge installation link, demo video, Devpost submission (see docs/05 and docs/07).
+Not built: Atlassian goals in the context pack, a parent/child status check, Confluence comments, a project-level health page and notifications. The external MCP client connection needs a site admin to turn the tools on under Connected apps.
 
 ## License
 
