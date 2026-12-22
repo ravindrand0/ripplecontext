@@ -17,7 +17,8 @@ Deadline: 23 Dec 2026, 01:30 IST (22 Dec 2026, 12:00 pm Pacific). Solo entry.
 | [docs/04-user-prerequisites.md](docs/04-user-prerequisites.md) | Accounts, tools, and decisions needed from you |
 | [docs/05-submission-and-demo.md](docs/05-submission-and-demo.md) | Judging criteria mapping, demo script, Devpost submission checklist |
 | [docs/06-sources-and-assumptions.md](docs/06-sources-and-assumptions.md) | What was verified from documentation and what is still an assumption |
-| [docs/07-phase0-report.md](docs/07-phase0-report.md) | Phase 0 results, blocker B1 and how to clear it |
+| [docs/07-phase0-report.md](docs/07-phase0-report.md) | Phase 0 results and verified findings |
+| [docs/08-final-sprint-devpost-and-video.md](docs/08-final-sprint-devpost-and-video.md) | Final sprint with clock times, Devpost text, video script |
 
 ## Try it
 
