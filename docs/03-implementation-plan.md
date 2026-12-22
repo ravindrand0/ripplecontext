@@ -12,33 +12,36 @@ showed about **33 hours** left. This version replaces it.
 
 | # | Blocker | Owner | Needed by | Status |
 |---|---|---|---|---|
-| B1 | ~~**Forge Developer Space**~~ cleared 21 Dec, space `cosmos`. Original: **Forge Developer Space** exists and Developer Terms accepted. `forge create` and `forge register` fail without it. | You (or you tell me to run `forge developer-spaces create`, which makes you admin and billing admin) | Dec 21, 05:00 PST | **Open** |
-| B2 | Rovo chat available on the demo site | Done: demo site has Rovo | | Closed |
-| B3 | Devpost registration | You | | Done per you |
-| B4 | Demo video recording and upload | You | Dec 22, 04:00 PST | Open |
-| B5 | Final Devpost form submission | You | Dec 22, 06:00 PST | Open |
+| B1 | Forge Developer Space exists and Developer Terms accepted | You | Dec 21, 05:00 PST | **Closed** 21 Dec (space `cosmos`, about 3 hours late) |
+| B2 | Rovo chat available on the demo site | Demo site has Rovo, verified in chat | | Closed |
+| B3 | Devpost registration | You | | Closed (reported by you) |
+| B4 | Demo video recording and upload | You | Moved to Dec 22, 07:45 PST (see doc 08) | **Open** |
+| B5 | Final Devpost form submission | You | Moved to Dec 22, 08:45 PST (see doc 08) | **Open** |
+| B6 | Installation link for judges | You (Developer Console, Distribution, Sharing) | Dec 22, 06:35 PST | **Open** |
+| B7 | Repo visibility and license decision | You | Dec 22, 08:45 PST | **Open** |
 
 Everything that does not touch the Atlassian platform (core logic, tests, docs) proceeds in
 parallel with B1 and is already in the repository.
 
-## Schedule
+## Schedule (original plan, with actual outcome)
 
-| Window (PST) | IST | Work | Exit check |
-|---|---|---|---|
-| Dec 21 03:00 to 05:00 | 16:30 to 18:30 | Offline core: scorer, graph client, validators, ranking, tests. Docs revised. **Unblock B1.** | `npm test` green, PR merged |
-| Dec 21 05:00 to 08:00 | 18:30 to 21:30 | Phase 0 spike on the demo site: scaffold, deploy, install, TWG echo, Rovo action, MCP, LLM, storage (tasks 0.1 to 0.9) | Spike results written to doc 07 |
-| Dec 21 08:00 to 13:00 | 21:30 to 02:30 | Pack builder, deterministic audit, blast radius wired to real queries, issue panel (P0 core) | Panel shows a real score on a seeded issue |
-| Dec 21 13:00 to 17:00 | 02:30 to 06:30 | LLM contradiction check, fix approval, Rovo agent | Contradiction found with two quotes |
-| Dec 21 17:00 to 21:00 | 06:30 to 10:30 | MCP module, seed data, self-test action, production deploy and install link | Install on a second site works |
-| Dec 21 21:00 to Dec 22 02:00 | 10:30 to 15:30 | Fix bugs found in end-to-end run, polish panel states, README and judge steps | Build freeze at 02:00 |
-| Dec 22 02:00 to 04:00 | 15:30 to 17:30 | You record the video from my script. Screenshots. Devpost text. | Video public on YouTube |
-| Dec 22 04:00 to 06:00 | 17:30 to 19:30 | Final install-link test, Devpost submission | Submitted |
-| Dec 22 06:00 to 12:00 | 19:30 to 01:30 | Buffer only. No new features. | |
+| Window (PST) | IST | Work | Exit check | Outcome |
+|---|---|---|---|---|
+| Dec 21 03:00 to 05:00 | 16:30 to 18:30 | Offline core: scorer, graph client, validators, ranking, tests. Docs revised. **Unblock B1.** | `npm test` green, PR merged | **Done.** Core merged in PR #3. B1 cleared about 3 hours late. |
+| Dec 21 05:00 to 08:00 | 18:30 to 21:30 | Phase 0 spike on the demo site (tasks 0.1 to 0.9) | Spike results written to doc 07 | **Done**, except the external MCP client connection. Finished about 08:00 to 10:00. |
+| Dec 21 08:00 to 13:00 | 21:30 to 02:30 | Pack builder, deterministic audit, blast radius, issue panel | Panel shows a real score on a seeded issue | **Done.** MOBL-58 scored 61/100, MOBL-60 Agent-Ready, observed live. |
+| Dec 21 13:00 to 17:00 | 02:30 to 06:30 | LLM contradiction check, fix approval, Rovo agent | Contradiction found with two quotes | **Done.** Observed live in the panel and in Rovo chat. |
+| Dec 21 17:00 to 21:00 | 06:30 to 10:30 | MCP module, seed data, self-test action, production deploy and install link | Install on a second site works | **Partly done.** MCP module, seed, self-test, production deploy done. **Installation link not created. Second-site install not tested.** |
+| Dec 21 21:00 to Dec 22 02:00 | 10:30 to 15:30 | Fix bugs found in end-to-end run, polish, README and judge steps | Build freeze at 02:00 | **Partly done.** Docs and README done. No end-to-end run on production happened, because the work waited for feedback. |
+| Dec 22 02:00 to 04:00 | 15:30 to 17:30 | You record the video. Screenshots. Devpost text. | Video public on YouTube | **Not done.** Script and text are ready (doc 08). |
+| Dec 22 04:00 to 06:00 | 17:30 to 19:30 | Final install-link test, Devpost submission | Submitted | **Not done.** |
+| Dec 22 06:00 to 12:00 | 19:30 to 01:30 | Buffer only. No new features. | | **Now being used for the remaining work.** See doc 08. |
 
-The schedule assumes B1 is cleared by 05:00 PST on Dec 21. Each hour of delay comes out of the
-polish window. After 08:00 PST without B1, scope drops to the "minimum viable entry" below.
+**Lesson recorded:** about 19 hours of the plan passed with no user-side verification of the production app. The remaining steps are all user-side and are listed with clock times in doc 08.
 
-## Completion audit (21 Dec 2026, 12:30 PST)
+The original schedule assumed B1 was cleared by 05:00 PST on Dec 21. The final sprint, with new clock times, is in [doc 08](08-final-sprint-devpost-and-video.md).
+
+## Completion audit (updated 22 Dec 2026, 06:20 PST)
 
 | Item | Status |
 |---|---|
@@ -49,7 +52,7 @@ polish window. After 08:00 PST without B1, scope drops to the "minimum viable en
 | Audit log visible in the panel | Done |
 | Archived or trashed spec page finding | Done |
 | `report-progress` write tool with confirmation | Done |
-| Timing logs for FR-26 and NFR-5 | Done (`RIPPLE_TIMING` in logs), measurements to collect |
+| Timing logs for FR-26 and NFR-5 | Logging done. **No measurements yet** (the production app has not been used since the last deploy) |
 | Production deploy | Done (2.1.0), installed on the demo site |
 | Judge steps and README | Done (docs/05 and README) |
 | Installation link | **Open (you)**: Developer Console, Distribution, Sharing |
