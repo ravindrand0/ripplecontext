@@ -127,7 +127,8 @@ export async function createForgeDeps({ cloudId, accountId }) {
 
   const cache = {
     get: (k) => kvs.get(k),
-    set: (k, v) => kvs.set(k, v),
+    // ttl is { value, unit }. Every cache entry must expire so no display names are kept for long.
+    set: (k, v, ttl) => kvs.set(k, v, ttl ? { ttl } : undefined),
     delete: (k) => kvs.delete(k),
   };
 
