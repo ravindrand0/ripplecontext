@@ -1,13 +1,13 @@
-# 07. Phase 0 report (21 Dec 2026)
+# 05. Platform findings
 
 ## Result
 
-Phase 0 is **complete**, except for the external MCP client connection, which needs an admin
-action on the demo site (see "Open").
+These are the results of testing each platform assumption on a Forge demo site, and the design changes they caused.
+The external MCP client connection needs a site admin to enable the tools and is not covered here.
 
 ## Verified on the demo site
 
-Probe run on `one-atlas-fzvz.atlassian.net`, issue MOBL-27, from a signed-in user.
+Probe run on a Forge demo site from a signed-in user.
 
 | Check | Result |
 |---|---|
@@ -45,13 +45,12 @@ Run `node seed/seed.mjs` with `FORGE_EMAIL`, `FORGE_API_TOKEN` and `SITE` in the
 | MOBL-59 | Open blocker, assigned | linked item |
 | MOBL-60 | Consistent with the page, acceptance criteria, assignee | Agent-Ready |
 
-Observed on 21 Dec 2026: MOBL-60 Agent-Ready. MOBL-58 61/100 with all graph reads complete,
+Observed: the clean ticket is Agent-Ready. The messy ticket scores 61/100 with all graph reads complete,
 three teams and two people in the blast radius.
 
-## Open
+## Not covered
 
 | Item | Needs |
 |---|---|
-| Connect an external MCP client | An admin turns on the tools in Atlassian Administration, Apps, Sites, Connected apps. Endpoint: `https://mcp.atlassian.com/forge/ae7b431a-9caf-4abb-b166-f6803ba65819` |
-| Installation link for judges | Developer Console, Distribution, Sharing |
+| External MCP client connection | Not tested. An admin turns on the tools in Atlassian Administration, Apps, Sites, Connected apps. Endpoint: `https://mcp.atlassian.com/forge/ae7b431a-9caf-4abb-b166-f6803ba65819` |
 | `app.rovo` manifest field | Linter warns it will be required for deployments from 5 Jan 2027. The published schema does not accept it yet, so it is not added. Do not redeploy after 5 Jan without it. |

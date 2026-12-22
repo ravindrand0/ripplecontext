@@ -1,6 +1,6 @@
-# 06. Sources, verified facts, and assumptions
+# 04. Sources, verified facts, and assumptions
 
-Research date: 16 Dec 2026. The Devpost pages (`codegeist2026.devpost.com` and `/rules`) returned
+Research was done in December 2026. The Devpost pages (`codegeist2026.devpost.com` and `/rules`) returned
 HTTP 403 to automated fetches, so contest details come from secondary sources and must be checked
 against the official rules.
 
@@ -23,7 +23,7 @@ against the official rules.
 
 Source: [Codegeist 2026 Teamwork Graph tutorial on dev.to](https://dev.to/mihai_leanzero/atlassian-teamwork-graph-api-forge-rovo-agent-3mcc)
 
-- Submission closes 22 Dec 2026, 12:00 pm Pacific (matches your 23 Dec 01:30 IST).
+- Submission closes 22 Dec 2026, 12:00 pm Pacific.
 - Grand prizes per category: $15,000, $8,000, $5,000. Four bonus prizes of $1,500 each, six winners each.
 - One submission can win one grand prize and one bonus prize.
 - Two judging stages. Stage 2 has five criteria at 20% each.
@@ -37,7 +37,7 @@ Source: [Codegeist 2026 Teamwork Graph tutorial on dev.to](https://dev.to/mihai_
 
 - `requestTeamworkGraph` failed with "User is not permitted to query this organization" inside a Rovo action while working from a UI resolver. Staff could not reproduce it reliably. See the [thread](https://community.developer.atlassian.com/t/requestteamworkgraph-works-from-a-ui-resolver-but-returns-user-is-not-permitted-to-query-this-organization-inside-a-rovo-action/104086). Phase 0 task 0.6 tests this.
 
-## Assumptions, resolved in Phase 0 (21 Dec 2026)
+## Assumptions and how they were resolved
 
 | # | Assumption | Outcome |
 |---|---|---|

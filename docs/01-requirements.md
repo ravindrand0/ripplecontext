@@ -18,7 +18,7 @@ checks whether it is good enough to act on.
 
 ## 3. Scope tiers
 
-The deadline is about 6 days and the entry is solo. Scope is tiered so the cut line is explicit.
+Scope is tiered so it is clear what is built and what is not.
 
 ### P0 (must ship, the demo depends on it)
 - Context pack builder for a Jira issue (Jira and Confluence only).
