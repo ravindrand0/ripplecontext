@@ -59,3 +59,7 @@ Name checks run on 16 Dec 2026, all with limited search tooling:
 
 Built and deployed to the Forge production environment and installed on the demo site: Jira issue panel and Apps page, Rovo agent with three actions, MCP module, demo seed. 73 unit tests (`npm test`), a self-test, an audit trail, and a confirmed write tool.
 Open: external MCP client check, judge installation link, demo video, Devpost submission (see docs/05 and docs/07).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
