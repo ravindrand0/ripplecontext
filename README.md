@@ -52,7 +52,7 @@ Name checks run on 16 Dec 2026, all with limited search tooling:
 ## Environment (set up 16 Dec 2026)
 
 - Forge CLI 16.2.0 installed at `/projects/sandbox/.tools` (outside this folder, not for commit).
-- Authenticated as ravindra.nd0@gmail.com using environment variables only. No token is stored in any file.
+- Authenticated as the account owner using environment variables only. No token is stored in any file.
 - Demo site: https://one-atlas-fzvz.atlassian.net (active, expires 2027-03-16, covers the judging window).
 
 ## Status
