@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeIssue } from '../src/service/analyze.js';
+import { analyzeIssue, RESULT_TTL, LLM_TTL } from '../src/service/analyze.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 21);
@@ -11,6 +11,7 @@ const ISSUE_TEXT = 'Session tokens must expire after 7 days. Acceptance criteria
 
 function makeDeps(over = {}) {
   const store = new Map();
+  const ttls = [];
   const calls = { llm: 0, graph: [] };
   const base = {
     cloudId: 'cloud-1',
@@ -45,10 +46,10 @@ function makeDeps(over = {}) {
         return [{ type: 'text', text: '```json\n[{"claimFromIssue":"must expire after 7 days","claimFromPage":"expire after 30 days of inactivity","severity":"high","explanation":"Different expiry"}]\n```' }];
       },
     },
-    cache: { get: async (k) => store.get(k) ?? null, set: async (k, v) => void store.set(k, v) },
+    cache: { get: async (k) => store.get(k) ?? null, set: async (k, v, ttl) => { store.set(k, v); ttls.push({ key: k, ttl }); } },
   };
   const deps = { ...base, ...over };
-  return { deps, calls, store };
+  return { deps, calls, store, ttls };
 }
 
 test('contradiction between ticket and page is found, verified and drives Not ready', async () => {
@@ -199,4 +200,17 @@ test('current and draft pages do not raise the not-current finding', async () =>
     const r = await analyzeIssue('MOB-1', deps);
     assert.equal(r.findings.some((x) => x.code === 'page-not-current'), false, String(status));
   }
+});
+
+test('every cache write carries an expiry of at most 24 hours (results hold display names)', async () => {
+  const { deps, ttls } = makeDeps();
+  await analyzeIssue('MOB-1', deps);
+  assert.ok(ttls.length >= 2, 'expected a result write and a model write');
+  const hours = (t) => (t.unit === 'HOURS' ? t.value : t.unit === 'MINUTES' ? t.value / 60 : t.unit === 'SECONDS' ? t.value / 3600 : Infinity);
+  for (const w of ttls) {
+    assert.ok(w.ttl, `no ttl on ${w.key}`);
+    assert.ok(hours(w.ttl) <= 24, `${w.key} lives longer than 24h`);
+  }
+  assert.deepEqual(ttls.find((w) => w.key.startsWith('result:')).ttl, RESULT_TTL);
+  assert.deepEqual(ttls.find((w) => w.key.startsWith('llm:')).ttl, LLM_TTL);
 });

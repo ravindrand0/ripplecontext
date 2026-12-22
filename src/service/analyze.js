@@ -9,11 +9,14 @@ import { verifyFindings } from '../core/validate.js';
 
 export const PROMPT_VERSION = 'v1';
 // Bump when the shape or logic of a result changes, so cached results from older deploys are ignored.
-export const RESULT_VERSION = '8';
+export const RESULT_VERSION = '9';
 const MAX_PAGES = 4;
 const MAX_LLM_PAGES = 3;
 const MAX_USERS_FOR_TEAMS = 5;
 const CACHE_TTL_MS = 15 * 60 * 1000;
+// Storage expiry. Results contain display names, so they must not outlive a short window; model verdicts get 12 hours.
+export const RESULT_TTL = Object.freeze({ value: 15, unit: 'MINUTES' });
+export const LLM_TTL = Object.freeze({ value: 12, unit: 'HOURS' });
 const AC_RE = /acceptance criteria|\bAC\s*[:\d]|\bgiven\b[\s\S]{0,300}\bwhen\b[\s\S]{0,300}\bthen\b|definition of done/i;
 
 export const SYSTEM_PROMPT = [
@@ -136,7 +139,7 @@ export async function analyzeIssue(issueKey, deps) {
           if (!raw) {
             const content = await llm.compare(model, SYSTEM_PROMPT, `<ticket>\n${issueText.slice(0, 5000)}\n</ticket>\n<page title="${pg.title.replace(/"/g, "'")}">\n${excerpt}\n</page>`);
             raw = { items: extractJsonArray(content) };
-            await cache.set(key, raw).catch(() => {});
+            await cache.set(key, raw, LLM_TTL).catch(() => {});
           }
         } catch (e) {
           notes.push(`Semantic check failed for "${pg.title}": ${String(e?.message ?? e).slice(0, 120)}`);
@@ -204,7 +207,7 @@ export async function analyzeIssue(issueKey, deps) {
     viewer: deps.accountId,
     cached: false,
   };
-  await cache.set(cacheKey, result).catch(() => {});
+  await cache.set(cacheKey, result, RESULT_TTL).catch(() => {});
   console.log('RIPPLE_TIMING', JSON.stringify({ issueKey, ms: Date.now() - startedAt, pages: pages.length, linked: linkedItems.length, degraded: uniqDegraded.length, incomplete: uniqIncomplete.length }));
   return result;
 }

@@ -27,7 +27,7 @@ export async function runSelfTest(deps) {
   });
   await check('App storage', 'Forge storage should always work. Reinstall the app if it does not.', async () => {
     const k = `selftest:${Date.now()}`;
-    await deps.cache.set(k, { ok: true });
+    await deps.cache.set(k, { ok: true }, { value: 1, unit: 'MINUTES' });
     const v = await deps.cache.get(k);
     await deps.cache.delete(k);
     if (!v?.ok) throw new Error('value did not round trip');
